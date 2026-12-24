@@ -3,7 +3,7 @@ module github.com/rowesk/cairn
 go 1.26.12
 
 require (
-	github.com/yuin/goldmark v1.8.7
+	github.com/yuin/goldmark v1.8.8
 	golang.org/x/crypto v0.60.0
 	golang.org/x/net v0.64.0
 	golang.org/x/sys v0.50.0
