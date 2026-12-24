@@ -48,6 +48,7 @@ func readerTitle(title string) template.HTML {
 type readerPage struct{ Slug, Title string }
 
 type readerData struct {
+	HideBranding                                                          bool
 	Social                                                                *linkPreview
 	File                                                                  bool
 	FileSize                                                              int64
@@ -148,7 +149,16 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 		d.Preview = filePreview(p.FileName)
 	}
 	if !owner {
+		d.HideBranding = p.HideBranding
 		d.Social = s.linkPreview(p, protected)
+		if d.HideBranding && d.File {
+			switch directType(p.FileName) {
+			case "text/html; charset=utf-8":
+				d.Preview = "html"
+			case "image/svg+xml":
+				d.Preview = "image"
+			}
+		}
 	}
 	themes := s.themes()
 	d.Theme = themes.public()
@@ -159,13 +169,15 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	d.LongTitle = utf8.RuneCountInString(p.Title) > 80
 	d.FrameSrc = template.URL("/_content/" + route + reportSchemeFor(d.Theme).query())
 	d.FixedReport = true
-	if data, err := os.ReadFile(filepath.Join(s.cfg.DataDir, "objects", p.Object, "page.html")); err == nil && !d.File {
-		d.FixedReport = !adaptsToScheme(string(data))
-		_, headings := reportHeadings(string(data))
-		d.Contents = reportContents(headings, route)
-		d.Layout, d.Template = reportLayout(string(data))
-		d.ReportLimit = reportHeightLimit(string(data))
-		d.OwnTitle = reportShowsTitle(headings, p.Title, d.Template)
+	if !d.HideBranding && !d.File {
+		if data, err := os.ReadFile(filepath.Join(s.cfg.DataDir, "objects", p.Object, "page.html")); err == nil {
+			d.FixedReport = !adaptsToScheme(string(data))
+			_, headings := reportHeadings(string(data))
+			d.Contents = reportContents(headings, route)
+			d.Layout, d.Template = reportLayout(string(data))
+			d.ReportLimit = reportHeightLimit(string(data))
+			d.OwnTitle = reportShowsTitle(headings, p.Title, d.Template)
+		}
 	}
 	d.Custom = !d.Template && !d.File
 	d.Rail = len(d.Contents) > 0 && d.Template && d.Layout != "comparison"
@@ -205,6 +217,10 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 		filePolicy = "img-src 'self' data:; media-src 'self';"
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-src 'self'; "+uiAssetPolicy+"; "+filePolicy+" base-uri 'none'; form-action "+formAction+"; frame-ancestors 'none'")
+	if d.HideBranding {
+		_ = readerView.ExecuteTemplate(w, "content-only", d)
+		return
+	}
 	_ = readerView.Execute(w, d)
 }
 

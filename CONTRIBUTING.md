@@ -62,9 +62,11 @@ The Dark block in `tokens.css` is copied under `@media (prefers-color-scheme: da
 
 Each page loads one script from `/_ui/`, published by `assets.go` from `pageScripts()`: the focus script (`ui/focus.js`, which every page script starts with: keyboard focus rings, browser-clock dates and the report scheme) followed by the page's own. The policy is `script-src 'self'`; there are no inline scripts.
 
+The optional public homepage keeps its own illustration stylesheet and scripts under `internal/cairn/ui/home/`. Only that page loads them. The physics engine is the unmodified `dist/planck.min.js` from the pinned Planck package. When updating it, copy the file from `node_modules/planck/dist/` and refresh the third-party notices. The testbed and its Stage.js peer stay out of the binary.
+
 ### The shared layout
 
-`ui/layout.html` gives every page the same head (stylesheet, colour scheme, theme colour and font preloads), skip link, top bar and `<main id="main">`. Owner pages use `{{template "owner" .}}`; anything the public listener serves uses `{{template "visitor" .}}`, which shows the brand and nothing private.
+`ui/layout.html` gives every page the same head (stylesheet, colour scheme, theme colour and font preloads), skip link, top bar and `<main id="main">`. Owner pages use `{{template "owner" .}}`; visitor errors and password screens use `{{template "visitor" .}}`, which shows the brand and nothing private.
 
 ### Adding a page
 

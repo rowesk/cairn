@@ -98,6 +98,7 @@ type publication struct {
 	Slug            string            `json:"slug"`
 }
 type savedPage struct {
+	HideBranding                                               bool `json:"-"`
 	ID, Slug, Title, Agent, OriginalRequest, CreatedAt, Object string
 	RequestSummary, RequestSource                              string
 	Kind, FileName                                             string
@@ -172,6 +173,8 @@ func Open(cfg Config) (*Server, error) {
 
  CREATE TABLE IF NOT EXISTS theme_preferences (id INTEGER PRIMARY KEY CHECK(id=1),admin TEXT NOT NULL DEFAULT 'system',reader TEXT NOT NULL DEFAULT '',public TEXT NOT NULL DEFAULT '',version INTEGER NOT NULL DEFAULT 1);
  INSERT OR IGNORE INTO theme_preferences(id) VALUES(1);
+ CREATE TABLE IF NOT EXISTS public_home (id INTEGER PRIMARY KEY CHECK(id=1),enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)));
+ INSERT OR IGNORE INTO public_home(id) VALUES(1);
  CREATE TABLE IF NOT EXISTS kindle_preferences (id INTEGER PRIMARY KEY CHECK(id=1),address TEXT NOT NULL DEFAULT '');
  INSERT OR IGNORE INTO kindle_preferences(id) VALUES(1);
  CREATE TABLE IF NOT EXISTS agent_keys (name TEXT PRIMARY KEY, digest BLOB UNIQUE, created_at TEXT NOT NULL, last_used TEXT NOT NULL DEFAULT '');
@@ -456,7 +459,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) getPage(slug string) (savedPage, error) {
 	var p savedPage
-	err := s.db.QueryRow(`SELECT id,slug,title,agent,original_request,created_at,object,request_summary,request_source,file_page,file_size,kind,coalesce(target_url,''),clicks FROM pages WHERE slug=?`, slug).Scan(&p.ID, &p.Slug, &p.Title, &p.Agent, &p.OriginalRequest, &p.CreatedAt, &p.Object, &p.RequestSummary, &p.RequestSource, &p.File, &p.FileSize, &p.Kind, &p.TargetURL, &p.Clicks)
+	err := s.db.QueryRow(`SELECT id,slug,title,agent,original_request,created_at,object,request_summary,request_source,file_page,file_size,kind,coalesce(target_url,''),clicks,hide_branding FROM pages WHERE slug=?`, slug).Scan(&p.ID, &p.Slug, &p.Title, &p.Agent, &p.OriginalRequest, &p.CreatedAt, &p.Object, &p.RequestSummary, &p.RequestSource, &p.File, &p.FileSize, &p.Kind, &p.TargetURL, &p.Clicks, &p.HideBranding)
 	if err == nil {
 		p.FileName = s.sourceName(p)
 	}

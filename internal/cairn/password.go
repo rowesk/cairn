@@ -114,7 +114,7 @@ func (s *Server) unlockShare(w http.ResponseWriter, r *http.Request, p savedPage
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if err := r.ParseForm(); err != nil {
-		s.showPassword(w, p, "Cairn couldn’t read that password. Enter it again.", http.StatusBadRequest)
+		s.showPassword(w, p, "Couldn’t read that password. Enter it again.", http.StatusBadRequest)
 		return
 	}
 	password := r.FormValue("password")
@@ -367,6 +367,7 @@ func gateWait(seconds int) string {
 // Wait is how many seconds the next try must wait; the page's script holds
 // a submit until then, so what was typed stays in the field.
 type gateData struct {
+	HideBranding          bool
 	Social                *linkPreview
 	Theme, Agent, Message string
 	Photo                 template.URL
@@ -376,7 +377,7 @@ type gateData struct {
 func (s *Server) showPassword(w http.ResponseWriter, p savedPage, message string, status int, wait ...int) {
 	formPageHeaders(w)
 	w.WriteHeader(status)
-	d := gateData{Theme: s.themes().public(), Agent: p.Agent, Photo: s.authorPhoto(p.Agent), Message: message}
+	d := gateData{HideBranding: p.HideBranding, Theme: s.themes().public(), Agent: p.Agent, Photo: s.authorPhoto(p.Agent), Message: message}
 	d.Social = s.linkPreview(p, true)
 	if len(wait) > 0 {
 		d.Wait = wait[0]

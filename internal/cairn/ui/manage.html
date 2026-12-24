@@ -79,6 +79,12 @@
 <button class="quiet-link remove-password" name="action" value="remove_password" formnovalidate>Remove password</button>
 {{- end}}
 </div>
+<div class="toggle-row">
+<label class="toggle-text" for="hide-branding"><span class="field-label">Hide Cairn branding</span>
+<small class="field-help" id="branding-help">Show just the content at the public link. Hide the header, byline, scrolling toolbar and footer. Your private view stays the same.</small></label>
+<input type="checkbox" class="toggle" role="switch" id="hide-branding" name="hide_branding" value="1" aria-describedby="branding-help"{{if .Page.HideBranding}} checked{{end}}>
+<input type="hidden" name="hide_branding" value="0">
+</div>
 <div class="form-actions">
 <button name="action" value="sharing">Save sharing</button>
 <button type="button" class="quiet copy-both" id="copy-both" hidden>{{icon "copy"}}<span class="copy-label">Copy link and password</span></button>

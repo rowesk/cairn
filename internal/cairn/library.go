@@ -1215,6 +1215,11 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		s.showError(w, http.StatusBadRequest, problem{Title: "Cairn didn’t recognise that change", Message: "Nothing changed. Go back to the page and try again.", Action: "Back to the page", Href: back})
 		return
 	}
+	// The checkbox precedes its off value. Older forms send neither and
+	// must not reset a choice when changing a link or password.
+	if action == "sharing" && p.Kind != "link" && r.PostForm.Has("hide_branding") {
+		d.Page.HideBranding = r.PostForm.Get("hide_branding") == "1"
+	}
 	if !s.freshToken(r) {
 		// Cairn's own form with an old token: show it again, input intact.
 		if action == "rename" {
@@ -1308,8 +1313,8 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			done = "password-changed"
 		}
 	case "sharing":
-		// The sharing section's one Save: its link name and, when one was
-		// typed, a new password. Both are checked before either changes.
+		// Validate the entire form before saving the link, presentation
+		// and optional new password together.
 		if !d.CanShare || !d.Shared {
 			d.Notices["sharing"] = failed("This page isn’t shared, so there is no link to change. Turn sharing on first.")
 			s.renderManage(w, d, http.StatusConflict)
@@ -1349,7 +1354,10 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		tx, txErr := s.db.Begin()
 		if err = txErr; err == nil {
-			if relink {
+			if d.Page.HideBranding != p.HideBranding {
+				_, err = tx.Exec("UPDATE pages SET hide_branding=? WHERE id=?", d.Page.HideBranding, p.ID)
+			}
+			if err == nil && relink {
 				_, err = tx.Exec(`UPDATE pages SET public_slug=?,share_revision=share_revision+1 WHERE id=?`, name, p.ID)
 			}
 			if err == nil && password != "" {
@@ -1372,6 +1380,8 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			done = "password-changed"
 		case password != "":
 			done = "password-set"
+		case d.Page.HideBranding != p.HideBranding:
+			done = "presentation"
 		default:
 			done = "unchanged"
 		}
@@ -1483,7 +1493,8 @@ var manageDone = map[string]struct{ section, text string }{
 	"relinked":          {"sharing", "Link name saved."},
 	"relinked-old":      {"sharing", "Link name saved. The old link no longer works."},
 	"relinked-password": {"sharing", "Link name and password saved. Visitors need the new link and the password."},
-	"unchanged":         {"sharing", "Nothing to save: the link name is the same and no new password was typed."},
+	"presentation":      {"sharing", "Shared page appearance saved."},
+	"unchanged":         {"sharing", "Nothing to save."},
 	"unshared":          {"sharing", "Sharing is off. The public link no longer works."},
 	"password-set":      {"sharing", "Password set. Visitors need it to read this page."},
 	"password-changed":  {"sharing", "Password changed. Visitors need the new one, even if they unlocked the page before."},

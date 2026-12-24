@@ -16,7 +16,7 @@ An optional owner sign-in would change this model. [docs/owner-login-proposal.md
 
 ## Shared pages
 
-The public listener serves explicitly shared pages only. Short public paths are discoverable. Password protection is optional and uses one shared password. After repeated wrong passwords, the same address waits longer before each new try, up to 5 minutes, and everyone else waits at most 10 seconds. A single wrong password costs no wait. Shared file pages offer their file behind the same sharing and password checks. Other pages keep their source owner-only.
+The public listener serves shared pages and an optional built-in homepage. The homepage has no library index or owner data. Short public paths are discoverable. Password protection is optional and uses one shared password. After repeated wrong passwords, the same address waits longer before each new try, up to 5 minutes, and everyone else waits at most 10 seconds. A single wrong password costs no wait. Shared file pages offer their file behind the same sharing and password checks. Other pages keep their source owner-only.
 
 ## The host and its data
 

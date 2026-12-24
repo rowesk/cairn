@@ -48,7 +48,7 @@ var (
 // pageScripts are the scripts pages load from /_ui/. Each is one file, so a
 // page makes one script request, and the browser keeps it for a year.
 func pageScripts() map[string]string {
-	return map[string]string{"focus": focusJS, "library": libraryJS, "forms": formsJS, "settings": settingsJS, "editor": editorJS, "reader": readerJS}
+	return map[string]string{"focus": focusJS, "library": libraryJS, "forms": formsJS, "settings": settingsJS, "editor": editorJS, "reader": readerJS, "home": focusJS + "\n" + planckJS + "\n" + stonesJS}
 }
 
 func init() {
@@ -72,6 +72,10 @@ func init() {
 		css.WriteString("\n")
 	}
 	stylesheet := css.String()
+	// The illustrated homepage has its own layout. Only the fonts and tokens
+	// are shared with the interface, so its rules never affect the reader.
+	tokens, _ := styleFiles.ReadFile("ui/tokens.css")
+	homeStyle := string(tokens) + "\n" + homeCSS
 	for _, file := range fonts {
 		data, _ := fontFiles.ReadFile(file)
 		base := path.Base(file)
@@ -80,10 +84,14 @@ func init() {
 		fontURL[strings.TrimSuffix(strings.TrimPrefix(base, "dm-sans-"), ".woff2")] = "/_ui/" + published
 		// tokens.css names fonts by their source file; publish the hashed name.
 		stylesheet = strings.ReplaceAll(stylesheet, "url("+base+")", "url("+published+")")
+		homeStyle = strings.ReplaceAll(homeStyle, "url("+base+")", "url("+published+")")
 	}
 	published := hashedName("cairn.css", []byte(stylesheet))
 	uiAssets[published] = &uiAsset{body: []byte(stylesheet), gzipped: gzipBytes([]byte(stylesheet), gzip.BestCompression), contentType: "text/css; charset=utf-8"}
 	stylesheetURL = "/_ui/" + published
+	published = hashedName("home.css", []byte(homeStyle))
+	uiAssets[published] = &uiAsset{body: []byte(homeStyle), gzipped: gzipBytes([]byte(homeStyle), gzip.BestCompression), contentType: "text/css; charset=utf-8"}
+	homeStyleURL = "/_ui/" + published
 	for name, js := range pageScripts() {
 		published := hashedName(name+".js", []byte(js))
 		uiAssets[published] = &uiAsset{body: []byte(js), gzipped: gzipBytes([]byte(js), gzip.BestCompression), contentType: "text/javascript; charset=utf-8"}

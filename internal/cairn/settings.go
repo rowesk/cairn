@@ -37,7 +37,9 @@ type authorProfile struct {
 	KeyUsedLabel, KeyUsedFull       string
 }
 type settingsData struct {
-	Storage storageUsage
+	Storage      storageUsage
+	PublicOrigin string
+	HomeEnabled  bool
 	ownerChrome
 	// Notice confirms the last save, or says why it didn't happen.
 	Notice      *notice
@@ -68,6 +70,8 @@ type settingsData struct {
 // settingsSaved confirms what was saved, in that section.
 var settingsSaved = map[string]struct{ section, text string }{
 	"writing":        {"writing", "Defaults saved. Your next page uses them."},
+	"home-on":        {"homepage", "The interactive homepage is on."},
+	"home-off":       {"homepage", "The public homepage is off."},
 	"keyboard-on":    {"keyboard", "Keyboard shortcuts are on."},
 	"keyboard-off":   {"keyboard", "Keyboard shortcuts are off. Cairn leaves every key to your browser and your tools."},
 	"kindle":         {"kindle", "Kindle address saved."},
@@ -145,7 +149,7 @@ func wantsJSON(r *http.Request) bool {
 }
 
 // settingsSections maps each form action to the section it belongs to.
-var settingsSections = map[string]string{"themes": "appearance", "shortcuts": "keyboard", "defaults": "writing", "kindle": "kindle", "photo": "people", "remove_photo": "people"}
+var settingsSections = map[string]string{"themes": "appearance", "shortcuts": "keyboard", "homepage": "homepage", "defaults": "writing", "kindle": "kindle", "photo": "people", "remove_photo": "people"}
 
 // kindleWarning is said beside a Kindle address that isn't one of Amazon's.
 // Cairn still saves it: forwarding addresses and other services exist.
@@ -335,7 +339,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	themes := s.themes()
 	prefs := s.preferences()
-	d := settingsData{ownerChrome: s.chrome(), Theme: themes.Admin, Themes: themes, CSRF: s.formToken(), Preferences: prefs, LinkLength: strconv.Itoa(prefs.LinkLength), KindleAddress: s.kindleAddress(), Notices: map[string]*notice{}, Errors: fieldErrors{}, SetupOrigin: strings.TrimRight(s.cfg.PrivateBaseURL, "/")}
+	d := settingsData{PublicOrigin: strings.TrimRight(s.cfg.PublicBaseURL, "/"), HomeEnabled: s.homeEnabled(), ownerChrome: s.chrome(), Theme: themes.Admin, Themes: themes, CSRF: s.formToken(), Preferences: prefs, LinkLength: strconv.Itoa(prefs.LinkLength), KindleAddress: s.kindleAddress(), Notices: map[string]*notice{}, Errors: fieldErrors{}, SetupOrigin: strings.TrimRight(s.cfg.PrivateBaseURL, "/")}
 	status := http.StatusOK
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(w, r.Body, 5<<20)
@@ -384,6 +388,15 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 				d.Theme = next.Admin
 				if !stale {
 					_, err = s.db.Exec(`UPDATE theme_preferences SET admin=?,reader=?,public=? WHERE id=1`, next.Admin, next.Reader, next.Public)
+				}
+			case "homepage":
+				d.HomeEnabled = r.FormValue("homepage") == "on"
+				saved = "home-off"
+				if d.HomeEnabled {
+					saved = "home-on"
+				}
+				if !stale {
+					_, err = s.db.Exec("UPDATE public_home SET enabled=? WHERE id=1", d.HomeEnabled)
 				}
 			case "shortcuts":
 				on := r.FormValue("shortcuts") == "on"
@@ -482,7 +495,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 				s.answerThemes(w, d.Themes, status, stale, err)
 				return
 			}
-			if wantsJSON(r) && (action == "defaults" || action == "kindle" || action == "shortcuts") {
+			if wantsJSON(r) && (action == "defaults" || action == "kindle" || action == "shortcuts" || action == "homepage") {
 				said := settingsSaved[saved]
 				warning := ""
 				if saved == "kindle-unusual" {
@@ -531,7 +544,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 		s.showError(w, http.StatusInternalServerError, problemStorage("/settings"))
 		return
 	}
-	for _, section := range []string{"people", "appearance", "keyboard", "writing", "kindle"} {
+	for _, section := range []string{"people", "appearance", "homepage", "keyboard", "writing", "kindle"} {
 		if d.Notice == nil && d.Notices[section] != nil {
 			d.Notice = d.Notices[section]
 		}

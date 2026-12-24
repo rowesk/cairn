@@ -2,7 +2,7 @@
 
 Public sharing is optional. Private reading and agent publishing work without a public domain. Pages stay private by default. When the owner explicitly asks for a shared page, an agent can send `share_enabled: true` to the private `POST /api/pages` endpoint. Cairn saves it as shared and returns both its private `url` and absolute `public_url`. Without a configured public origin, the request fails without saving a page. The API cannot change existing sharing, link names or passwords; replacements preserve those settings. Owner file uploads and owner-created links are shared on creation. Agent-created files and links stay private unless the request sets `share_enabled: true`. See [publishing](publishing.md) for the request and error contract.
 
-Cairn uses two listeners. Port 8080 in the examples is the private library, editor, Settings and publishing API. Port 8081 serves only shared pages, their content and images, the password screen, and Cairn's own stylesheet, fonts and scripts. Never route a public hostname to the private listener.
+Cairn uses two listeners. Port 8080 in the examples is the private library, editor, Settings and publishing API. Port 8081 serves the optional homepage, shared pages, their content and images, the password screen, and Cairn's own stylesheet, fonts and scripts. Never route a public hostname to the private listener.
 
 ## Configure the share-only listener
 
@@ -30,7 +30,9 @@ Configure your DNS and firewall for the proxy you choose. The backend remains bo
 
 ## Verify before sharing
 
-The public root, `/settings`, `/new`, `/import`, `/api` and `/api/pages` must return 404. The root deliberately has no index of shared pages.
+On the public listener, `/settings`, `/new`, `/import`, `/api` and `/api/pages` must return 404. By default, the root `/` also returns 404.
+
+To enable the homepage, open **Settings → Homepage** in your private library and turn on **Show the interactive Cairn**. The root then shows five stones visitors can balance, a short first-person introduction to Cairn and a GitHub link. It lists no pages, files or authors. The browser runs the simulation locally. Turning the homepage off restores the 404 without affecting shared links.
 
 Create a disposable page privately. Turn on Sharing in Manage page and check that its public link works with the same link name. Add an image and check it loads. Set a password of at least 8 characters and test it in a fresh browser session. Turn sharing off: the page, its content and its images must stop working on the public address, while the private address still works. Delete the disposable page afterward.
 
@@ -40,7 +42,13 @@ Link names Cairn picks are three letters and digits, mixed case, by default; you
 
 Sharing keeps the page's link name on the public address. A link name you change in Manage page replaces the old one; the page's original short address also keeps working while the page is shared. Stopping sharing turns off every public link to the page and leaves private reading alone. Changing a password signs out everyone who unlocked the page. Archiving hides a page from the library; it does not stop sharing.
 
-Visitors see the page, its byline, the author's photo and its images. They never see your request, its summary or source, or your library. File pages offer their stored file to visitors with access. Shared HTML imports also expose their original HTML at a sandboxed direct address. Other page sources and Download original stay owner-only.
+By default, visitors see the page, its byline, the author's photo and its images. They never see your request, its summary or source, or your library. File pages offer their stored file to visitors with access. Shared HTML imports also expose their original HTML at a sandboxed direct address. Other page sources and Download original stay owner-only.
+
+## Show only the content
+
+On a shared page, turn on **Manage page → Sharing → Hide Cairn branding** and choose **Save sharing**. This hides the header, byline, toolbar, contents, footer and Cairn icons at every public link for this page. It also removes the author and branding from the password screen. Your private reader keeps all its controls. The choice survives a restart and stays with the page if you stop sharing and later share it again.
+
+HTML fills a sandboxed frame and handles its own scrolling. Images fit the screen on the shared theme’s background. PDFs and media use the browser’s viewer or player. Files without a preview keep a download link. Direct addresses, passwords and access checks work as before. Cairn leaves any names or logos in the document itself intact.
 
 ## Security model
 
@@ -62,7 +70,7 @@ A shared file has a reader and a direct address, such as `/abc.png`. Image, PDF,
 
 Short links redirect with HTTP 302 and an empty body. GET visits increment the click count; HEAD does not. They have no password option. Stopping sharing disables public redirects while the owner can still edit the target privately.
 
-Public page and file readers include Open Graph and Twitter preview tags. Protected pages and files show only a generic title and Cairn's preview image, even after unlocking. Original requests never appear in preview metadata.
+Public page and file readers include Open Graph and Twitter preview tags. Protected pages and files use a generic title even after unlocking. Hiding branding removes the site name and Cairn’s preview image. An unprotected shared image keeps its own preview. Original requests never appear in preview metadata.
 
 ## A private domain
 

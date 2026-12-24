@@ -122,6 +122,23 @@
 <template id="theme-colors">{{range themes}}{{$id := .ID}}{{range themeColors .ID}}<meta name="theme-color" data-for="{{$id}}" content="{{.Color}}"{{if .Media}} media="{{.Media}}"{{end}}>{{end}}{{end}}</template>
 </section>
 
+{{if .PublicOrigin}}
+<section class="settings-section" id="homepage" aria-labelledby="homepage-title">
+<div class="settings-intro">
+<h2 id="homepage-title">Homepage</h2>
+<p>Choose what visitors see at {{.PublicOrigin}}/. Your library and the list of shared pages stay private.</p>
+</div>
+<form class="settings-fields" method="post" id="homepage-form" novalidate data-autosave>
+<input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="homepage">
+<div class="toggle-row">
+<label class="toggle-text" for="homepage-enabled"><span class="field-label">Show the interactive Cairn<span class="save-state" data-for="homepage-enabled" aria-hidden="true"></span></span>
+<small id="homepage-help">Visitors can stack stones, read why Cairn was built and follow a link to GitHub. Turn this off to show the missing link message.</small></label>
+<input type="checkbox" class="toggle" role="switch" id="homepage-enabled" name="homepage" value="on" aria-describedby="homepage-help"{{if .HomeEnabled}} checked{{end}}>
+</div>
+<div class="settings-save" data-without-script><button>Save</button></div>
+</form>
+</section>
+{{end}}
 <section class="settings-section" id="keyboard" aria-labelledby="keyboard-title">
 <div class="settings-intro">
 <h2 id="keyboard-title">Keyboard</h2>

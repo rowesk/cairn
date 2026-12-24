@@ -114,9 +114,13 @@ Agents can also list and search their pages, read one back with its Markdown, re
 
 ## Sharing a page
 
-Everything starts private. To send one page to a friend without opening the rest of your library, start Cairn with its optional public listener and point a tunnel or reverse proxy at that port alone.
+To send one page to a friend without opening the rest of your library, start Cairn with its optional public listener and point a tunnel or reverse proxy at that port alone.
 
 Turn on **Sharing** for a page under **Manage page** and it is readable at its public link, on your public domain, with the same link name it has privately: three random letters and digits unless you choose one. You can add a password. Your request stays private. Shared file pages offer their file for download; other pages keep their original source private. Agents publish privately by default and can share a new page only when you ask. The [sharing guide](docs/sharing.md) covers the setup.
+
+For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. Your own reader keeps its controls.
+
+**Settings → Homepage** lets you put a stack of stones visitors can balance at the root of your public domain. The homepage never lists anything from your library.
 
 ## Files and short links
 
