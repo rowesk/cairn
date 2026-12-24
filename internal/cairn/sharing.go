@@ -59,6 +59,10 @@ func (s *Server) servePublic(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if strings.HasPrefix(r.URL.Path, "/_preview/") {
+		s.serveShareImage(w, r)
+		return
+	}
 	if r.URL.Path == "/" {
 		if r.Method != http.MethodPost && s.homeEnabled() {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")

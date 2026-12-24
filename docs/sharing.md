@@ -50,6 +50,16 @@ On a shared page, turn on **Manage page → Sharing → Hide Cairn branding** an
 
 HTML fills a sandboxed frame and handles its own scrolling. Images fit the screen on the shared theme’s background. PDFs and media use the browser’s viewer or player. Files without a preview keep a download link. Direct addresses, passwords and access checks work as before. Cairn leaves any names or logos in the document itself intact.
 
+Agents can [publish a new shared page or file without Cairn branding](publishing.md#sharing-a-new-page) when asked. The owner controls branding after publication.
+
+## Link previews
+
+Under **Manage page → Sharing**, choose a **Share image** and select **Save sharing**. Use a PNG or JPEG up to 4 MiB and 4096 pixels per side. A 1200 × 630 crop works well. You can replace it or tick **Remove custom image** and save again.
+
+Cairn uses that image for Open Graph and Twitter cards even if the reader hides Cairn branding. Without a custom image, shared image files preview themselves. Other pages use the standard Cairn card unless branding is hidden, in which case Cairn omits the card.
+
+Preview metadata never includes the original request. Passwords hide the custom image, title and excerpt even after unlocking. Stopping sharing, setting a password or replacing the image blocks the old image address while the restriction applies. Other sites may retain copies they already fetched.
+
 ## Security model
 
 Sharing opens one page to anyone with its link. It opens nothing else: the public listener has no library, Settings, editor or API, and its 404 looks the same for a missing page, a private page and a private route.
@@ -69,8 +79,6 @@ Shared pages use the theme chosen in Settings → Appearance, or the one set for
 A shared file has a reader and a direct address, such as `/abc.png`. Image, PDF, video and audio addresses show inline. HTML and SVG use a CSP sandbox with an opaque origin, `connect-src 'none'` and `form-action 'none'`. Other binary types download as attachments. Direct addresses check sharing and passwords just like the reader. Wrong extensions and unshared items return 404. Range requests support seeking and partial downloads.
 
 Short links redirect with HTTP 302 and an empty body. GET visits increment the click count; HEAD does not. They have no password option. Stopping sharing disables public redirects while the owner can still edit the target privately.
-
-Public page and file readers include Open Graph and Twitter preview tags. Protected pages and files use a generic title even after unlocking. Hiding branding removes the site name and Cairn’s preview image. An unprotected shared image keeps its own preview. Original requests never appear in preview metadata.
 
 ## A private domain
 

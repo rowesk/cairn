@@ -50,7 +50,7 @@
 {{- if not .CanShare}}
 <p class="field-note setup-note">{{icon "info"}}<span>To share pages by link, set <code>CAIRN_PUBLIC_BASE_URL</code> and <code>CAIRN_PUBLIC_LISTEN</code> on the server and restart Cairn. The <a href="https://github.com/rowesk/cairn/blob/main/docs/sharing.md">sharing guide</a> explains how.</span></p>
 {{- else if .Shared}}
-<form method="post" class="sharing-form" id="sharing-form" novalidate data-page="{{.Page.Slug}}" data-public-url="{{.PublicURL}}">
+<form method="post" enctype="multipart/form-data" class="sharing-form" id="sharing-form" novalidate data-page="{{.Page.Slug}}" data-public-url="{{.PublicURL}}">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="field">
 <label class="field-label" for="link-name">Public link</label>
@@ -78,6 +78,25 @@
 {{- if .Protected}}
 <button class="quiet-link remove-password" name="action" value="remove_password" formnovalidate>Remove password</button>
 {{- end}}
+</div>
+<div class="field share-image">
+<label class="field-label" for="share-image">Share image <span class="field-optional">Optional</span></label>
+<p class="field-help" id="share-image-help">{{if .Protected}}Your password keeps this image out of link previews.{{else}}Link previews can show this image even when you hide Cairn branding.{{end}} Use a 1200 × 630 PNG or JPEG up to 4 MiB.</p>
+<div class="share-image-picker">
+<img id="share-image-preview" alt="Share image preview"{{if .ShareImage}} src="{{.ShareImage}}"{{else}} hidden{{end}}>
+<div class="share-image-controls">
+<div class="dropzone is-compact{{if .Errors.share_image}} has-error{{end}}" data-limit="4194304" data-unsupported="Choose a PNG or JPEG." data-too-large="Choose an image up to 4 MiB." data-error="share-image-error">
+<input id="share-image" class="dropzone-input" type="file" name="share_image" accept=".png,.jpg,.jpeg" aria-describedby="{{if .Errors.share_image}}share-image-error {{end}}share-image-help"{{if .Errors.share_image}} aria-invalid="true" autofocus{{end}}>
+<div class="dropzone-face" aria-hidden="true">
+<span class="dropzone-icon">{{icon "upload"}}{{icon "check"}}</span>
+<span class="dropzone-empty"><span class="dropzone-title">{{if .ShareImage}}Replace image{{else}}Choose an image{{end}} <span>or drop one here</span></span></span>
+<span class="dropzone-chosen"><span class="dropzone-name">Image chosen</span><span class="dropzone-size"></span></span>
+</div>
+</div>
+{{if .ShareImage}}<label class="share-image-remove"><input type="checkbox" name="remove_share_image" value="1">Remove custom image</label>{{end}}
+</div>
+</div>
+<p class="field-error" id="share-image-error"{{if .Errors.share_image}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.share_image}}</span></p>
 </div>
 <div class="toggle-row">
 <label class="toggle-text" for="hide-branding"><span class="field-label">Hide Cairn branding</span>

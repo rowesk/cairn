@@ -85,5 +85,12 @@ func (s *Server) linkPreview(p savedPage, protected bool) *linkPreview {
 			d.Video, d.VideoType = direct, directType(p.FileName)
 		}
 	}
+	// An explicit cover wins over both the original image and the branded
+	// fallback, independently of how the reader looks.
+	var name string
+	var width, height int
+	if err := s.db.QueryRow("SELECT name,width,height FROM share_images WHERE page_id=?", p.ID).Scan(&name, &width, &height); err == nil {
+		d.Image, d.Width, d.Height = base+"/_preview/"+slug+"/"+name, width, height
+	}
 	return d
 }

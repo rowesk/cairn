@@ -73,7 +73,7 @@ func (s *Server) importPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadRequestBytes)
-	u, err := s.readUpload(r, "document", 4<<20)
+	u, err := s.readUpload(r, "document", "assets", maxAssets)
 	if err != nil {
 		status := 400
 		d.Errors["document"] = "Cairn could not read that upload. Choose the file again."

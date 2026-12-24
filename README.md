@@ -118,7 +118,9 @@ To send one page to a friend without opening the rest of your library, start Cai
 
 Turn on **Sharing** for a page under **Manage page** and it is readable at its public link, on your public domain, with the same link name it has privately: three random letters and digits unless you choose one. You can add a password. Your request stays private. Shared file pages offer their file for download; other pages keep their original source private. Agents publish privately by default and can share a new page only when you ask. The [sharing guide](docs/sharing.md) covers the setup.
 
-For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. Your own reader keeps its controls.
+For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. Your own reader keeps its controls. You can also ask an agent to share a new page or file without Cairn branding. The [publishing guide](docs/publishing.md#sharing-a-new-page) covers both options.
+
+Choose a **Share image** under **Manage page → Sharing** to set the picture people see in link previews. Upload a screenshot or ask an agent to include a cover when publishing. The image works with branding hidden. Password-protected pages keep it private. See [link previews](docs/sharing.md#link-previews).
 
 **Settings → Homepage** lets you put a stack of stones visitors can balance at the root of your public domain. The homepage never lists anything from your library.
 

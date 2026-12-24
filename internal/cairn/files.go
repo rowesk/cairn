@@ -51,10 +51,9 @@ func (u *upload) remove() {
 
 // readUpload streams a multipart body. The part named streamed goes to a
 // synced temporary file in the data directory, so large files never sit in
-// memory or in a RAM-backed /tmp. With a nonzero memoryLimit, up to 32
-// supporting images named "assets" stay in memory, each within memoryLimit
-// and together within 16 MiB. Text fields hold up to 64 KiB each.
-func (s *Server) readUpload(r *http.Request, streamed string, memoryLimit int64) (*upload, error) {
+// memory or in a RAM-backed /tmp. Only the named supporting images stay
+// in memory, up to 4 MiB each and 16 MiB total. Text fields hold up to 64 KiB.
+func (s *Server) readUpload(r *http.Request, streamed, imageField string, maxImages int) (*upload, error) {
 	reader, err := r.MultipartReader()
 	if err != nil {
 		return nil, fmt.Errorf("send multipart/form-data")
@@ -106,15 +105,15 @@ func (s *Server) readUpload(r *http.Request, streamed string, memoryLimit int64)
 				return nil, fmt.Errorf("send one file")
 			}
 			file.Path, file.Size, err = s.spool(part)
-		} else if memoryLimit == 0 || name != "assets" || len(u.files[name]) >= 32 {
+		} else if name != imageField || len(u.files[name]) >= maxImages {
 			part.Close()
 			u.remove()
 			return nil, fmt.Errorf("unexpected file part %s", name)
 		} else {
-			file.Data, err = io.ReadAll(io.LimitReader(part, memoryLimit+1))
+			file.Data, err = io.ReadAll(io.LimitReader(part, maxAssetBytes+1))
 			file.Size = int64(len(file.Data))
 			held += file.Size
-			if err == nil && (file.Size > memoryLimit || held > maxUploadMemoryBytes) {
+			if err == nil && (file.Size > maxAssetBytes || held > maxUploadMemoryBytes) {
 				err = errUploadTooLarge
 			}
 		}
@@ -194,10 +193,10 @@ func (s *Server) publishFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxUploadRequestBytes)
-	u, err := s.readUpload(r, "file", 0)
+	u, err := s.readUpload(r, "file", "share_image", 1)
 	if err != nil {
 		if errors.Is(err, errUploadTooLarge) {
-			writeAPIError(w, http.StatusRequestEntityTooLarge, ErrPayloadTooLarge, "the file must fit 512 MiB", false)
+			writeAPIError(w, http.StatusRequestEntityTooLarge, ErrPayloadTooLarge, "The file must fit 512 MiB and the share image must fit 4 MiB.", false)
 		} else {
 			writeAPIError(w, http.StatusBadRequest, ErrValidationFailed, err.Error(), false)
 		}
@@ -206,14 +205,14 @@ func (s *Server) publishFile(w http.ResponseWriter, r *http.Request) {
 	defer u.remove()
 	for name := range u.fields {
 		switch name {
-		case "title", "agent", "original_request", "request_summary", "request_source", "slug", "share_enabled":
+		case "title", "agent", "original_request", "request_summary", "request_source", "slug", "share_enabled", "hide_branding":
 		default:
 			writeAPIErrorField(w, http.StatusBadRequest, ErrValidationFailed, name, "unknown field "+name, false)
 			return
 		}
 	}
 	for name := range u.files {
-		if name != "file" {
+		if name != "file" && name != "share_image" {
 			writeAPIErrorField(w, http.StatusBadRequest, ErrValidationFailed, name, "send exactly one file part named file", false)
 			return
 		}
@@ -222,15 +221,27 @@ func (s *Server) publishFile(w http.ResponseWriter, r *http.Request) {
 		writeAPIErrorField(w, http.StatusBadRequest, ErrValidationFailed, "file", "send exactly one file part named file", false)
 		return
 	}
-	shared := false
-	if value, present := u.fields["share_enabled"]; present {
-		if r.Method != http.MethodPost || (value != "true" && value != "false") {
-			writeAPIErrorField(w, 400, ErrValidationFailed, "share_enabled", "Use true or false on creation only.", false)
+	in := publication{Title: u.fields["title"], Agent: u.fields["agent"], OriginalRequest: u.fields["original_request"], RequestSummary: u.fields["request_summary"], RequestSource: u.fields["request_source"], Slug: u.fields["slug"]}
+	problems := in.creationSettings(r.Method != http.MethodPost, func(name string) (string, bool) {
+		value, ok := u.fields[name]
+		return value, ok
+	})
+	if len(problems) > 0 {
+		writeAPIProblems(w, http.StatusBadRequest, ErrValidationFailed, problems)
+		return
+	}
+	if covers := u.files["share_image"]; len(covers) > 0 {
+		if r.Method != http.MethodPost {
+			writeAPIErrorField(w, 400, ErrValidationFailed, "share_image", "Only the owner can change an existing share image.", false)
 			return
 		}
-		shared = value == "true"
+		var message string
+		in.ShareImage, message = prepareShareImage(covers[0].Data)
+		if message != "" {
+			writeAPIErrorField(w, 400, ErrValidationFailed, "share_image", message, false)
+			return
+		}
 	}
-	in := publication{Share: shared, Title: u.fields["title"], Agent: u.fields["agent"], OriginalRequest: u.fields["original_request"], RequestSummary: u.fields["request_summary"], RequestSource: u.fields["request_source"], Slug: u.fields["slug"]}
 	if err := filePublication(&in, u.files["file"][0]); err != nil {
 		writeAPIErrorField(w, http.StatusBadRequest, ErrValidationFailed, "file", err.Error(), false)
 		return

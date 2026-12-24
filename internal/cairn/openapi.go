@@ -137,6 +137,10 @@ func publicationSchema() map[string]any {
 		case "strings":
 			p["type"] = "array"
 			p["items"] = map[string]any{"type": "string", "enum": enumOf(f.Allowed)}
+		case "image":
+			p["type"] = "string"
+			p["contentEncoding"] = "base64"
+			p["x-max-bytes"] = maxAssetBytes
 		case "assets":
 			p["type"] = "object"
 			p["maxProperties"] = f.MaxItems
@@ -217,6 +221,8 @@ func errorResponses(responses map[string]any, statuses ...int) map[string]any {
 func openAPIDocument() map[string]any {
 	replacement := publicationSchema()
 	delete(replacement["properties"].(map[string]any), "share_enabled")
+	delete(replacement["properties"].(map[string]any), "hide_branding")
+	delete(replacement["properties"].(map[string]any), "share_image")
 	schemas := map[string]any{"Replacement": replacement, "Publication": publicationSchema(), "PageUpdate": patchSchema()}
 	for _, c := range components {
 		schemas[c.name] = schemaOf(c.t, true)
@@ -274,7 +280,7 @@ func openAPIDocument() map[string]any {
 				"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object", "required": []string{"url"}, "additionalProperties": false, "properties": map[string]any{"url": map[string]any{"type": "string", "maxLength": 2048, "description": "An http or https URL with a valid host, outside this server's public link paths."}, "slug": map[string]any{"type": "string", "maxLength": 64}, "share_enabled": map[string]any{"type": "boolean", "default": false}}}}}},
 				"responses":   errorResponses(map[string]any{"201": response("The link was saved. public_url is present only when shared.", ref("PageWrite"))}, 400, 401, 403, 409, 413, 415, 500, 503),
 			}},
-			"/api/files":        map[string]any{"post": fileOperation("Publish a private file page.", "publishFile", 201)},
+			"/api/files":        map[string]any{"post": fileOperation("Publish a file page, private by default.", "publishFile", 201)},
 			"/api/files/{slug}": map[string]any{"parameters": []any{slug}, "put": fileOperation("Replace a page with a file; sharing and passwords stay.", "replaceFile", 200)},
 			"/api/pages": map[string]any{
 				"get": map[string]any{
@@ -292,7 +298,7 @@ func openAPIDocument() map[string]any {
 				},
 				"post": map[string]any{
 					"operationId": "publishPage",
-					"summary":     "Publish a private page.",
+					"summary":     "Publish a page, private by default.",
 					"parameters":  []any{idempotency},
 					"requestBody": createBody,
 					"responses":   errorResponses(map[string]any{"201": created}, 400, 401, 403, 409, 413, 415, 422, 500, 503),
@@ -313,7 +319,7 @@ func openAPIDocument() map[string]any {
 				"put": map[string]any{
 					"operationId": "replacePage",
 					"summary":     "Replace a page completely.",
-					"description": "Send the whole page again, with every image it still needs. The slug, date and sharing stay; leaving out request_summary or request_source keeps the saved ones.",
+					"description": "Send the whole page again, with every image it still needs. The slug, date, sharing, branding and share image stay; leaving out request_summary or request_source keeps the saved ones.",
 					"parameters":  []any{idempotency},
 					"requestBody": body("Replacement"),
 					"responses":   errorResponses(map[string]any{"200": response("The page was replaced.", ref("PageWrite"))}, 400, 401, 403, 404, 409, 413, 415, 422, 500, 503),
@@ -349,10 +355,15 @@ func fileOperation(summary, id string, status int) map[string]any {
 		switch f.Name {
 		case "title", "agent", "original_request", "request_summary", "request_source", "slug":
 			fields[f.Name] = map[string]any{"type": "string", "description": f.Description}
+		case "share_image":
+			if status == 201 {
+				fields[f.Name] = map[string]any{"type": "string", "format": "binary", "description": "PNG or JPEG cover for link previews, up to 4 MiB and 4096 pixels per side.", "x-max-bytes": maxAssetBytes}
+			}
+		case "share_enabled", "hide_branding":
+			if status == 201 {
+				fields[f.Name] = map[string]any{"type": "boolean", "default": false, "description": f.Description}
+			}
 		}
-	}
-	if status == 201 {
-		fields["share_enabled"] = map[string]any{"type": "boolean", "default": false, "description": "Share on creation only when the owner asks."}
 	}
 
 	return map[string]any{"operationId": id, "summary": summary, "requestBody": map[string]any{"required": true, "content": map[string]any{"multipart/form-data": map[string]any{"schema": map[string]any{"type": "object", "properties": fields, "required": []string{"file", "original_request"}, "additionalProperties": false}}}}, "responses": errorResponses(map[string]any{strconv.Itoa(status): response("The file page was saved.", ref("PageWrite"))}, 400, 401, 403, 404, 409, 413, 415, 500, 503)}
