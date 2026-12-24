@@ -204,7 +204,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## golang.org/x/crypto v0.58.0
+## golang.org/x/crypto v0.60.0
 
 ### LICENSE
 
@@ -238,7 +238,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## golang.org/x/net v0.62.0
+## golang.org/x/net v0.64.0
 
 ### LICENSE
 
@@ -5970,7 +5970,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-## dompurify 3.4.17
+## dompurify 3.5.2
 
 ### LICENSE
 
@@ -7128,7 +7128,7 @@ in the Eclipse Public License, v. 2.0 are satisfied: GNU General Public License 
 > You may add additional accurate notices of copyright ownership.
 ```
 
-## es-toolkit 1.52.0
+## es-toolkit 1.54.0
 
 ### LICENSE
 

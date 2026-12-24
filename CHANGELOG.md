@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build with Go 1.26.12. Update x/net and x/crypto, and refresh DOMPurify and es-toolkit in the development lockfile.
+
 - Add an optional interactive homepage at the public root. Turn it on under Settings → Homepage.
 - Add Hide Cairn branding to each shared page. HTML uses its own scrollbar, images fill the available space at up to their natural size, and password prompts and link previews follow the same choice.
 
