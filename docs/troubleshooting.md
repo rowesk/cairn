@@ -10,7 +10,7 @@ Cairn's error messages say what went wrong and what to do next, and name the fla
 | Cannot open the library | Confirm Cairn is running and that you are using the private address it printed at start. On another device, check Tailscale reachability and its access policy. |
 | Cairn says this address is not allowed | The page reads "This address isn’t allowed" and the request gets `421`. Cairn answers only names it knows, so a website cannot reach your library by pointing its own name at your machine. IP addresses, `localhost`, single-label tailnet names such as `raspberrypi`, names under `.ts.net` and the host of `CAIRN_PRIVATE_BASE_URL` always work. To open Cairn at another name, such as `cairn.home.example`, add it to `CAIRN_ALLOWED_HOSTS` (several names separated by commas) or `-allowed-hosts`, or set `CAIRN_PRIVATE_BASE_URL` to that address, then restart Cairn. The log line `host refused` names the host that was turned away. |
 | Shared links say "This link isn’t working" for every page | If the log shows `host refused` with `listener=public`, your proxy sends a Host header Cairn does not expect. Make it pass the original Host, which must match `CAIRN_PUBLIC_BASE_URL`, or the loopback address it connects to. |
-| Public root returns 404 | Expected. Public access is only through a shared page's path. |
+| Public root returns 404 | The homepage starts off. Enable it under Settings → Homepage or use the full link to a shared page. |
 | Report images or charts do not load through a proxy | Preserve Host, disable proxy caching, and inspect browser CSP errors. Remote images and scripts are intentionally blocked. |
 
 ## Starting Cairn

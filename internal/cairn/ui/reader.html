@@ -1,4 +1,30 @@
-{{define "title"}}{{.Title}} · Cairn{{end}}
+{{define "title"}}{{.Title}}{{if not .HideBranding}} · Cairn{{end}}{{end}}
+
+{{- /* No reader script, outer scroller or sticky controls. Keep active HTML in
+       its opaque-origin frame, even for an upload saved as a file. */ -}}
+{{define "content-only" -}}
+<!doctype html>
+<html lang="en" data-theme="{{.Theme}}">
+<head>{{template "head" .}}</head>
+<body class="content-only">
+{{- if not .File}}
+<iframe title="{{.Title}}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.FrameSrc}}"></iframe>
+{{- else if eq .Preview "html"}}
+<iframe title="{{.Title}}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.DirectPath}}"></iframe>
+{{- else if eq .Preview "image"}}
+<img src="{{.DirectPath}}" alt="{{.Title}}">
+{{- else if eq .Preview "pdf"}}
+<iframe src="{{.DirectPath}}" title="{{.Title}}"></iframe>
+{{- else if eq .Preview "video"}}
+<video src="{{.DirectPath}}" aria-label="{{.Title}}" controls playsinline preload="metadata"></video>
+{{- else if eq .Preview "audio"}}
+<audio src="{{.DirectPath}}" aria-label="{{.Title}}" controls preload="metadata"></audio>
+{{- else}}
+<a href="/{{.Slug}}?download=1" download>Download {{.FileName}}</a>
+{{- end}}
+</body>
+</html>
+{{- end}}
 
 {{- /* The byline's containers are flex or block, so line breaks between
    its elements add no visible space. Its first line reads as a person

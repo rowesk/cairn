@@ -50,7 +50,7 @@ func (s *Server) servePublic(w http.ResponseWriter, r *http.Request) {
 		s.publicNotFound(w, r)
 		return
 	}
-	// The public listener serves only shared pages, their content and
+	// The public listener serves the optional homepage, shared pages, their content and
 	// assets, plus the packaged runtime. Everything else 404s here,
 	// including every current and future private route.
 	for _, private := range []string{"/api", "/settings", "/manage/", "/new", "/import"} {
@@ -60,6 +60,12 @@ func (s *Server) servePublic(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if r.URL.Path == "/" {
+		if r.Method != http.MethodPost && s.homeEnabled() {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+			_ = homeView.Execute(w, homeStyleURL)
+			return
+		}
 		s.publicNotFound(w, r)
 		return
 	}
@@ -159,7 +165,17 @@ func (s *Server) servePublic(w http.ResponseWriter, r *http.Request) {
 		}
 		content := strings.ReplaceAll(string(data), "/_assets/"+p.Slug+"/", "/_assets/"+route+"/")
 		content = strings.ReplaceAll(content, "/_content/"+p.Slug+"?", "/_content/"+route+"?")
-		w.Write([]byte(reportDocument(reportSchemeOf(r).apply(content))))
+		content = reportSchemeOf(r).apply(content)
+		if p.HideBranding {
+			// The document owns its viewport. No frame sizing, scroll interception,
+			// or messages to a parent reader. Restore a Markdown page's own heading.
+			if _, isTemplate := reportLayout(content); isTemplate {
+				content = strings.Replace(content, "<html ", "<html data-standalone ", 1)
+			}
+			w.Write([]byte(versionRuntime(reportLinks(content))))
+			return
+		}
+		w.Write([]byte(reportDocument(content)))
 		return
 	}
 	s.renderReader(w, r, p, route, false, true, hash.String != "", strings.TrimRight(s.cfg.PublicBaseURL, "/")+"/"+route)

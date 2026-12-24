@@ -44,6 +44,7 @@ func migratePages(db *sql.DB) error {
 		{"request_source", "TEXT NOT NULL DEFAULT ''"},
 		{"preview", "TEXT NOT NULL DEFAULT ''"},
 		{"share_revision", "INTEGER NOT NULL DEFAULT 0"},
+		{"hide_branding", "INTEGER NOT NULL DEFAULT 0 CHECK(hide_branding IN (0,1))"},
 		// password_checked holds passwordStamp(password_hash) once Cairn
 		// knows the password met the 8-character rule. Passwords set by
 		// older versions stay unchecked.

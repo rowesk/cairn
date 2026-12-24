@@ -49,6 +49,13 @@ func (s *Server) linkPreview(p savedPage, protected bool) *linkPreview {
 		return nil
 	}
 	d := &linkPreview{URL: base + "/" + slug, Image: base + previewCardPath, Width: 1200, Height: 630}
+	if p.HideBranding {
+		d.Image, d.Width, d.Height = "", 0, 0
+		// A file page's generated excerpt advertises the reader.
+		if p.File {
+			excerpt = ""
+		}
+	}
 	if protected {
 		d.Title = "Protected page"
 		if p.File {
