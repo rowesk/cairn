@@ -1,6 +1,6 @@
 # Publishing to Cairn
 
-Cairn keeps pages for the owner. Publish when asked; keep short answers in chat. Publish yourself, without asking the owner to upload a file.
+Publish when asked. Keep short answers in chat. Upload the page yourself.
 
 ## Connect
 
@@ -34,7 +34,7 @@ curl -sS -X POST "$CAIRN_URL/api/pages" \
   --data-binary @page.json
 ```
 
-Cairn answers `201` with the page: `{"slug": "k3T", "url": "/k3T", "private_url": "…/k3T", "warnings": [], …}`. Where the `cairn` command is installed, `cairn publish page.md -title "…" -request "…" -summary "…"` does the same.
+Cairn returns `201` and `{"slug": "k3T", "url": "/k3T", "private_url": "…/k3T", "warnings": [], …}`. Or use `cairn publish page.md -title "…" -request "…" -summary "…"`.
 
 ## Title and request
 
@@ -68,11 +68,11 @@ Don't open with a `# heading` repeating the title; Cairn shows the title above t
 
 ## Update a page
 
-Only when the owner asks. Find it with `GET /api/pages?q=lamps`, read it with `GET /api/pages/{slug}` (it includes your Markdown), then `PUT /api/pages/{slug}` with the whole new page and every image it still needs. Its address, date and sharing stay. Your key changes only pages with your byline; use only the API, never the library's own pages. `PATCH` with `{"archived": true}` archives one; only the owner deletes pages or changes existing sharing.
+Update only when asked. Find the page with `GET /api/pages?q=lamps`. Read `GET /api/pages/{slug}`, then `PUT /api/pages/{slug}` with the whole page and its images. Archive with `PATCH` and `{"archived": true}`. Use only the API and your own byline. Only the owner deletes pages or changes existing sharing.
 
 ## Errors
 
-Failures are JSON with `code`, `message` and `errors`, which lists every problem with its `field`, `limit` and `allowed` values. Fix them all, then send again.
+JSON failures include `code`, `message` and `errors`. Fix all fields before retrying.
 
 - 400 `validation_failed`: fix each entry in `errors`.
 - 400 `invalid_json`: the body is not one JSON object; `message` gives the line.
@@ -86,6 +86,10 @@ Failures are JSON with `code`, `message` and `errors`, which lists every problem
 
 Return the full address and one sentence. Mention `dropped_html` warnings. Never claim a failed save succeeded.
 
-## Sharing a new page
+## Sharing a new page or file
 
-Publish privately by default. Set `share_enabled` to `true` on POST only when the owner asked for this page to be shared. Never otherwise. Tell the owner the saved `public_url` afterwards. Omitted or false stays private; null is refused. PUT refuses this field and preserves sharing, link names and passwords. Without configured sharing, creation fails with 503 `public_sharing_unavailable`. Files start private.
+Publish privately by default. Only when asked to share, set `share_enabled` to `true` on POST and return `public_url`. For an unbranded reader, also set `hide_branding` to `true`.
+
+For shared HTML and PDFs, make a readable screenshot of the page or a key detail when possible. Send `share_image` as base64 on `/api/pages` or a file part on `/api/files`. Use a 1200 × 630 PNG or JPEG up to 4 MiB. Keep private requests out. Use an image service only with permission. Image files preview themselves.
+
+Omit all three fields on PUT. Replacements preserve sharing, passwords, branding and previews. A shared POST without configured sharing fails with 503 `public_sharing_unavailable`.

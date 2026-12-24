@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"html/template"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -1155,11 +1156,24 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		s.methodNotAllowed(w, "GET, HEAD, POST")
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	parseErr := r.ParseForm()
 	if !sameOrigin(r) {
 		s.showError(w, http.StatusForbidden, problemForeignForm)
 		return
+	}
+	var parseErr error
+	if media, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); media == "multipart/form-data" {
+		r.Body = http.MaxBytesReader(w, r.Body, maxAssetBytes+(64<<10))
+		parseErr = r.ParseMultipartForm(maxAssetBytes)
+		if r.MultipartForm != nil {
+			defer r.MultipartForm.RemoveAll()
+		}
+		if isPayloadTooLarge(parseErr) {
+			s.showError(w, http.StatusRequestEntityTooLarge, problem{Title: "Share image too large", Message: shareImageHelp, Action: "Back to sharing", Href: back + "#sharing"})
+			return
+		}
+	} else {
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		parseErr = r.ParseForm()
 	}
 	if parseErr != nil {
 		s.showError(w, http.StatusBadRequest, problemUnreadable(back))
@@ -1182,6 +1196,11 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
 		return
+	}
+	var cover *shareImage
+	var coverProblem string
+	if action == "sharing" && s.freshToken(r) {
+		cover, coverProblem = formShareImage(r)
 	}
 	// bcrypt is slow on purpose, so a new password is hashed before the
 	// library lock, never under it.
@@ -1320,6 +1339,15 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			s.renderManage(w, d, http.StatusConflict)
 			return
 		}
+		if coverProblem != "" {
+			reject(http.StatusBadRequest, "share_image", coverProblem)
+			return
+		}
+		changeCover := cover != nil || r.PostForm.Get("remove_share_image") == "1"
+		if p.Kind == "link" && changeCover {
+			s.showError(w, 400, problemUnreadable(back))
+			return
+		}
 		name, password := strings.TrimSpace(r.FormValue("public_slug")), r.FormValue("password")
 		if name == "" {
 			name = d.PublicSlug
@@ -1357,6 +1385,9 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			if d.Page.HideBranding != p.HideBranding {
 				_, err = tx.Exec("UPDATE pages SET hide_branding=? WHERE id=?", d.Page.HideBranding, p.ID)
 			}
+			if err == nil && changeCover {
+				err = saveShareImage(tx, p.ID, cover)
+			}
 			if err == nil && relink {
 				_, err = tx.Exec(`UPDATE pages SET public_slug=?,share_revision=share_revision+1 WHERE id=?`, name, p.ID)
 			}
@@ -1380,7 +1411,7 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			done = "password-changed"
 		case password != "":
 			done = "password-set"
-		case d.Page.HideBranding != p.HideBranding:
+		case changeCover || d.Page.HideBranding != p.HideBranding:
 			done = "presentation"
 		default:
 			done = "unchanged"
@@ -1437,7 +1468,7 @@ func (s *Server) deletePage(p savedPage) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, query := range []string{`DELETE FROM pages WHERE id=?`, `DELETE FROM pages_fts WHERE page_id=?`, `DELETE FROM idempotency_keys WHERE page_id=?`} {
+	for _, query := range []string{`DELETE FROM share_images WHERE page_id=?`, `DELETE FROM pages WHERE id=?`, `DELETE FROM pages_fts WHERE page_id=?`, `DELETE FROM idempotency_keys WHERE page_id=?`} {
 		if _, err := tx.Exec(query, p.ID); err != nil {
 			return err
 		}
@@ -1502,6 +1533,7 @@ var manageDone = map[string]struct{ section, text string }{
 }
 
 type manageData struct {
+	ShareImage template.URL
 	ownerChrome
 	// Notice confirms the last change, or says why it didn't happen.
 	Notice                               *notice
@@ -1532,6 +1564,13 @@ func (s *Server) manageState(p savedPage) (manageData, error) {
 	var hash, checked string
 	if err := s.db.QueryRow(`SELECT archived,share_enabled,public_slug,coalesce(password_hash,''),password_checked FROM pages WHERE id=?`, p.ID).Scan(&d.Archived, &d.Shared, &publicSlug, &hash, &checked); err != nil {
 		return d, err
+	}
+	if d.Shared && p.Kind != "link" {
+		var err error
+		d.ShareImage, err = s.ownerShareImage(p.ID)
+		if err != nil {
+			return d, err
+		}
 	}
 	d.Protected = hash != ""
 	if d.Protected && checked != passwordStamp(hash) {

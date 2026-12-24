@@ -188,6 +188,37 @@
   if (zone.classList.contains('has-error')) input.value = '';
  });
 
+ // Show the saved cover until the drop zone accepts a replacement.
+ const upload = document.getElementById('share-image');
+ if (upload) {
+  const preview = document.getElementById('share-image-preview');
+  const remove = sharing.querySelector('[name=remove_share_image]');
+  const saved = preview.getAttribute('src');
+  const restore = () => {
+   preview.hidden = !saved || !!remove?.checked;
+   if (saved) preview.src = saved;
+   else preview.removeAttribute('src');
+  };
+  remove?.addEventListener('change', () => {
+   upload.value = '';
+   upload.closest('.dropzone').classList.remove('has-file', 'has-error');
+   cairnFields.clear(upload);
+   restore();
+  });
+  upload.addEventListener('change', () => {
+   const file = upload.files[0];
+   if (!file) return restore();
+   if (remove) remove.checked = false;
+   const reader = new FileReader();
+   reader.onload = () => {
+    if (upload.files[0] !== file) return;
+    preview.src = reader.result;
+    preview.hidden = false;
+   };
+   reader.readAsDataURL(file);
+  });
+ }
+
  // The password gate. After repeated wrong passwords the next try waits a
  // moment. Unlock page pressed during the wait is kept and sent when it
  // ends, so what was typed stays in the field and never meets a refusal.

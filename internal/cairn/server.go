@@ -74,9 +74,11 @@ type Server struct {
 	privateHosts, publicHosts *hostPolicy
 }
 type publication struct {
-	WebImages map[string]string `json:"-"`
-	Share     bool              `json:"-"`
-	TargetURL string            `json:"-"`
+	ShareImage   *shareImage       `json:"-"`
+	WebImages    map[string]string `json:"-"`
+	Share        bool              `json:"-"`
+	HideBranding bool              `json:"-"`
+	TargetURL    string            `json:"-"`
 	// ImportedHTML is set only by the owner import path, never from JSON.
 	ImportedHTML bool `json:"-"`
 	// OwnerWritten marks a page the owner wrote or imported in Cairn. It may
@@ -169,6 +171,7 @@ func Open(cfg Config) (*Server, error) {
  agent TEXT NOT NULL, original_request TEXT NOT NULL, created_at TEXT NOT NULL,
  object TEXT NOT NULL UNIQUE, archived INTEGER NOT NULL DEFAULT 0,
  share_enabled INTEGER NOT NULL DEFAULT 0, public_slug TEXT UNIQUE, password_hash TEXT);
+ CREATE TABLE IF NOT EXISTS share_images (page_id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, width INTEGER NOT NULL, height INTEGER NOT NULL, body BLOB NOT NULL);
  CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id=1),author TEXT NOT NULL,template TEXT NOT NULL,link_length INTEGER NOT NULL CHECK(link_length BETWEEN 3 AND 7));
 
  CREATE TABLE IF NOT EXISTS theme_preferences (id INTEGER PRIMARY KEY CHECK(id=1),admin TEXT NOT NULL DEFAULT 'system',reader TEXT NOT NULL DEFAULT '',public TEXT NOT NULL DEFAULT '',version INTEGER NOT NULL DEFAULT 1);
@@ -639,12 +642,15 @@ func (s *Server) savePublication(w http.ResponseWriter, r *http.Request, in publ
 			if in.OwnerWritten {
 				opened = created
 			}
-			_, err = tx.Exec(`INSERT INTO pages (id,slug,title,agent,original_request,created_at,object,preview,request_summary,request_source,share_enabled,public_slug,source_name,index_version,index_source,opened_at,updated_at,file_page,file_name,file_size,kind,target_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, in.Slug, in.Title, in.Agent, in.OriginalRequest, created, object, preview, in.RequestSummary, in.RequestSource, in.Share, func() any {
+			_, err = tx.Exec(`INSERT INTO pages (id,slug,title,agent,original_request,created_at,object,preview,request_summary,request_source,share_enabled,hide_branding,public_slug,source_name,index_version,index_source,opened_at,updated_at,file_page,file_name,file_size,kind,target_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, id, in.Slug, in.Title, in.Agent, in.OriginalRequest, created, object, preview, in.RequestSummary, in.RequestSource, in.Share, in.HideBranding, func() any {
 				if in.Share {
 					return in.PublicSlug
 				}
 				return nil
 			}(), sourceName, derivedVersion, stamp, opened, now, in.File, fileName, fileSize, kind, in.TargetURL)
+		}
+		if err == nil && !replace && in.ShareImage != nil {
+			err = saveShareImage(tx, id, in.ShareImage)
 		}
 		if err == nil {
 			err = writeIndex(tx, pageIndex{ID: id, Title: in.Title, Summary: in.RequestSummary, Request: in.OriginalRequest, Agent: in.Agent, Body: body})
@@ -668,7 +674,7 @@ func (s *Server) savePublication(w http.ResponseWriter, r *http.Request, in publ
 	if page, _, err := s.pageResource(in.Slug); err == nil {
 		result.apiPage = page
 	} else {
-		result.apiPage = apiPage{ID: id, Slug: in.Slug, URL: "/" + in.Slug, PrivateURL: s.privateURL("/" + in.Slug), Title: in.Title, Agent: in.Agent, Assets: []string{}, CreatedAt: created, UpdatedAt: now}
+		result.apiPage = apiPage{ID: id, Slug: in.Slug, URL: "/" + in.Slug, PrivateURL: s.privateURL("/" + in.Slug), Title: in.Title, Agent: in.Agent, HideBranding: in.HideBranding || previous.HideBranding, Assets: []string{}, CreatedAt: created, UpdatedAt: now}
 	}
 	if s.cleanupPending {
 		result.Warning = "page saved; temporary storage cleanup pending"

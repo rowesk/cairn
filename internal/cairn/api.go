@@ -59,14 +59,14 @@ var (
 	pageCapabilities  = []string{"mermaid", "echarts"}
 	imageTypes        = []string{"image/png", "image/jpeg", "image/gif", "image/webp"}
 	reservedSlugs     = []string{"settings", "new-link", "new", "manage", "import", "api", "healthz", "library", "assets", "admin", "login", "logout"}
-	sharingFieldNames = []string{"share", "share_enabled", "shared", "public", "public_slug", "public_url", "password"}
+	sharingFieldNames = []string{"share", "share_enabled", "hide_branding", "shared", "public", "public_slug", "public_url", "password"}
 	readOnlyFields    = []string{"id", "url", "private_url", "created_at", "updated_at", "format", "source", "editable", "warnings", "warning", "archived"}
 )
 
 // fieldSpec describes one field of a publication. The decoder, the OpenAPI
 // document and the docs are built from this one table.
 type fieldSpec struct {
-	Name, Kind  string // Kind: string, strings, boolean or assets
+	Name, Kind  string // Kind: string, strings, boolean, image or assets
 	MaxBytes    int
 	MaxWords    int
 	MaxItems    int
@@ -76,6 +76,8 @@ type fieldSpec struct {
 
 var publicationFields = []fieldSpec{
 	{Name: "share_enabled", Kind: "boolean", Description: "Creation only. Publish privately by default. Set true only when the owner asked to share this page. Never send on replacement."},
+	{Name: "share_image", Kind: "image", Description: "Creation only. Base64 PNG or JPEG for social previews, up to 4 MiB and 4096 pixels per side. Aim for 1200 × 630. Does not enable sharing."},
+	{Name: "hide_branding", Kind: "boolean", Description: "Creation only. Set true with share_enabled: true when the owner asks for a public page without Cairn branding."},
 	{Name: "title", Kind: "string", MaxBytes: maxTitleBytes, Description: "Required. A specific title that says what the page covers or concludes."},
 	{Name: "agent", Kind: "string", MaxBytes: maxAgentBytes, Description: "The byline. Required with the installation token; an agent key sets its own byline and ignores this."},
 	{Name: "original_request", Kind: "string", MaxBytes: maxOriginalRequestBytes, Description: "Required. The owner's request in their own words. Private: never shown on shared pages."},
@@ -120,6 +122,7 @@ type apiPage struct {
 	RequestSource   string   `json:"request_source"`
 	Assets          []string `json:"assets" doc:"The page's image names. Each is served at /_assets/{slug}/{name}."`
 	Shared          bool     `json:"shared" doc:"True while the owner shares the page by public link."`
+	HideBranding    bool     `json:"hide_branding" doc:"Whether the public reader hides Cairn branding."`
 	Archived        bool     `json:"archived"`
 	Editable        bool     `json:"editable" doc:"True when Cairn kept Markdown it can open in its editor."`
 	CreatedAt       string   `json:"created_at" doc:"RFC 3339, UTC."`
@@ -303,17 +306,7 @@ func (s *Server) apiPublish(w http.ResponseWriter, r *http.Request, cred credent
 		writeAPIErrorBody(w, http.StatusBadRequest, *fail)
 		return
 	}
-	share, hasShare := raw["share_enabled"]
-	in, problems := decodePublication(raw)
-	if hasShare {
-		if slug != "" {
-			problems = append(problems, FieldError{Code: FieldNotAllowed, Field: "share_enabled", Message: "share_enabled is creation only; replacement preserves sharing and passwords."})
-		} else if string(bytes.TrimSpace(share)) != "true" && string(bytes.TrimSpace(share)) != "false" {
-			problems = append(problems, FieldError{Code: FieldWrongType, Field: "share_enabled", Message: "share_enabled must be a boolean."})
-		} else {
-			in.Share = string(bytes.TrimSpace(share)) == "true"
-		}
-	}
+	in, problems := decodePublication(raw, slug != "")
 	ctx := &publishContext{cred: cred}
 	if !cred.installation() {
 		if strings.TrimSpace(in.Agent) != "" && in.Agent != cred.Agent {
@@ -550,16 +543,66 @@ func editDistance(a, b string) int {
 	return previous[len(b)]
 }
 
+// creationSettings accepts only literal booleans on JSON and multipart POSTs.
+// An unbranded reader never grants access or changes an existing share.
+func (in *publication) creationSettings(replace bool, field func(string) (string, bool)) []FieldError {
+	var problems []FieldError
+	flag := func(name string) bool {
+		value, ok := field(name)
+		if !ok {
+			return false
+		}
+		if replace {
+			problems = append(problems, FieldError{Code: FieldNotAllowed, Field: name, Message: name + " is creation only. Replacement preserves sharing and branding."})
+			return false
+		}
+		if value != "true" && value != "false" {
+			problems = append(problems, FieldError{Code: FieldWrongType, Field: name, Message: name + " must be true or false."})
+		}
+		return value == "true"
+	}
+	in.Share = flag("share_enabled")
+	in.HideBranding = flag("hide_branding")
+	if in.HideBranding && !in.Share && len(problems) == 0 {
+		problems = append(problems, FieldError{Code: FieldInvalidValue, Field: "hide_branding", Message: "Only use hide_branding: true with share_enabled: true when the owner asks for an unbranded public link."})
+	}
+	return problems
+}
+
 // decodePublication turns a parsed body into a publication, collecting a
 // problem for every field of the wrong type and every field it does not know.
-func decodePublication(raw map[string]json.RawMessage) (publication, []FieldError) {
+func decodePublication(raw map[string]json.RawMessage, replace bool) (publication, []FieldError) {
 	var in publication
-	var problems []FieldError
 	accepted := make([]string, 0, len(publicationFields))
 	for _, f := range publicationFields {
 		accepted = append(accepted, f.Name)
 	}
-	delete(raw, "share_enabled")
+	problems := in.creationSettings(replace, func(name string) (string, bool) {
+		value, present := raw[name]
+		delete(raw, name)
+		return string(bytes.TrimSpace(value)), present
+	})
+	if value, ok := raw["share_image"]; ok {
+		delete(raw, "share_image")
+		var encoded string
+		switch {
+		case replace:
+			problems = append(problems, FieldError{Code: FieldNotAllowed, Field: "share_image", Message: "Only the owner can change an existing share image."})
+		case isNull(value) || json.Unmarshal(value, &encoded) != nil:
+			problems = append(problems, FieldError{Code: FieldWrongType, Field: "share_image", Message: "Send share_image as a base64 string."})
+		default:
+			data, err := decodeImage(encoded)
+			if err != nil {
+				problems = append(problems, FieldError{Code: FieldInvalidValue, Field: "share_image", Message: "Send a base64 PNG or JPEG."})
+			} else {
+				var message string
+				in.ShareImage, message = prepareShareImage(data)
+				if message != "" {
+					problems = append(problems, FieldError{Code: FieldInvalidValue, Field: "share_image", Message: message})
+				}
+			}
+		}
+	}
 	takeString(raw, "title", &in.Title, &problems)
 	takeString(raw, "agent", &in.Agent, &problems)
 	takeString(raw, "original_request", &in.OriginalRequest, &problems)
@@ -832,7 +875,7 @@ func (s *Server) pageResource(slug string) (apiPage, savedPage, error) {
 	if updated == "" {
 		updated = p.CreatedAt
 	}
-	out := apiPage{ID: p.ID, Slug: p.Slug, URL: "/" + p.Slug, PrivateURL: s.privateURL("/" + p.Slug), Title: p.Title, Agent: p.Agent, OriginalRequest: p.OriginalRequest, RequestSummary: p.RequestSummary, RequestSource: p.RequestSource, Assets: []string{}, Shared: shared, Archived: archived, Editable: !p.File && editableSource(p.FileName), CreatedAt: p.CreatedAt, UpdatedAt: updated}
+	out := apiPage{ID: p.ID, Slug: p.Slug, URL: "/" + p.Slug, PrivateURL: s.privateURL("/" + p.Slug), Title: p.Title, Agent: p.Agent, OriginalRequest: p.OriginalRequest, RequestSummary: p.RequestSummary, RequestSource: p.RequestSource, Assets: []string{}, Shared: shared, HideBranding: p.HideBranding, Archived: archived, Editable: !p.File && editableSource(p.FileName), CreatedAt: p.CreatedAt, UpdatedAt: updated}
 	if shared && s.cfg.PublicBaseURL != "" {
 		route := publicSlug.String
 		if route == "" {
@@ -1654,16 +1697,16 @@ func apiIndexDocument(linkLength int) map[string]any {
 			{"method": "GET", "path": "/api", "description": "This index. No key needed."},
 			{"method": "GET", "path": "/api/openapi.json", "description": "The full OpenAPI 3.1 contract. No key needed."},
 			{"method": "POST", "path": "/api/links", "description": "Create a short link with url and optional slug. Private by default; share_enabled: true shares only when the owner asks. No password."},
-			{"method": "POST", "path": "/api/pages", "description": "Publish a page from Markdown or HTML. Private by default; share_enabled opts into sharing on creation only when the owner asks."},
-			{"method": "POST", "path": "/api/files", "description": "Publish a private file page, up to 512 MiB, with multipart/form-data."},
-			{"method": "PUT", "path": "/api/files/{slug}", "description": "Replace a page with a file. Sharing and passwords stay."},
+			{"method": "POST", "path": "/api/pages", "description": "Publish a page from Markdown or HTML. Private by default. Only when asked, set share_enabled on creation and add hide_branding for an unbranded public link. Supply share_image as a base64 PNG or JPEG for link previews."},
+			{"method": "POST", "path": "/api/files", "description": "Publish a file up to 512 MiB with multipart/form-data. Private by default. Creation supports share_enabled, hide_branding and an optional share_image file part."},
+			{"method": "PUT", "path": "/api/files/{slug}", "description": "Replace a page with a file. Sharing, passwords, branding and the share image stay."},
 			{"method": "GET", "path": "/api/pages", "description": "List your pages, newest first, or search them with q."},
 			{"method": "GET", "path": "/api/pages/{slug}", "description": "Read a page with its request and the Markdown or HTML Cairn kept. HEAD checks that it exists."},
-			{"method": "PUT", "path": "/api/pages/{slug}", "description": "Replace a page completely. Sharing, link names and passwords stay unchanged. Omit share_enabled on replacement."},
+			{"method": "PUT", "path": "/api/pages/{slug}", "description": "Replace a page completely. Sharing, link names and passwords stay unchanged. Omit share_enabled, hide_branding and share_image on replacement."},
 			{"method": "PATCH", "path": "/api/pages/{slug}", "description": "Archive or restore a page, or change its title."},
 			{"method": "GET", "path": "/healthz", "description": "Whether Cairn is up. No key needed."},
 		},
-		"public_example": map[string]any{"request": map[string]any{"share_enabled": true}, "response": map[string]string{"public_url": "https://reports.example.com/k3T"}},
+		"public_example": map[string]any{"request": map[string]any{"share_enabled": true, "hide_branding": true}, "response": map[string]string{"public_url": "https://reports.example.com/k3T"}},
 		"limits":         apiLimits(linkLength),
 		"error_codes":    apiErrorCodes,
 		"example": map[string]any{

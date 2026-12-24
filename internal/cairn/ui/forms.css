@@ -596,6 +596,40 @@ button:disabled {
   font-weight: 600;
 }
 
+.share-image-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.share-image-picker img {
+  width: min(100%, 208px);
+  aspect-ratio: 1200 / 630;
+  object-fit: contain;
+  background: var(--control-bg);
+  border-radius: var(--radius-control);
+}
+
+.share-image-controls {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+@media (max-width: 540px) {
+  .share-image-picker img {
+    width: 100%;
+  }
+}
+
+.share-image-remove {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--text-label);
+}
+
 .sharing-form {
   display: grid;
   gap: var(--space-6);

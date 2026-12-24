@@ -280,3 +280,32 @@ func TestPublishShareIsExplicitAndCreationOnly(t *testing.T) {
 		t.Fatalf("replacement: %+v, calls %d", r, calls)
 	}
 }
+
+func TestPublishCustomPreview(t *testing.T) {
+	cover := filepath.Join(t.TempDir(), "cover.jpg")
+	if err := os.WriteFile(cover, []byte("example bytes"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var in map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			t.Error(err)
+		}
+		if in["share_enabled"] != true || in["hide_branding"] != true || in["share_image"] != base64.StdEncoding.EncodeToString([]byte("example bytes")) {
+			t.Errorf("unexpected publication: %v", in)
+		}
+		w.WriteHeader(201)
+		io.WriteString(w, `{"url":"/test","public_url":"https://shared.example/test","warnings":[]}`)
+	}))
+	defer srv.Close()
+	env := map[string]string{"CAIRN_URL": srv.URL, "CAIRN_API_KEY": "test-key"}
+	for _, flags := range [][]string{{"-hide-branding"}, {"-share-image", cover, "-replace", "test"}} {
+		if r := runPublish(t, env, "# Test", append([]string{"-", "-request", "Test"}, flags...)...); r.code != 2 {
+			t.Fatal(r)
+		}
+	}
+	r := runPublish(t, env, "# Test", "-", "-request", "Share", "-share", "-hide-branding", "-share-image", cover)
+	if r.code != 0 || strings.TrimSpace(r.stdout) != "https://shared.example/test" {
+		t.Fatal(r)
+	}
+}

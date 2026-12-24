@@ -48,7 +48,11 @@ var publishGroups = []flagGroup{
 		{name: "agent", arg: "NAME", local: true,
 			help: "Byline, needed only with the installation token. An agent key\nsigns pages itself."},
 	}},
-	{"Sharing", []flagSpec{{name: "share", local: true, boolean: true, help: "Share this new page only when the owner asked. Creation only."}}},
+	{"Sharing", []flagSpec{
+		{name: "share", local: true, boolean: true, help: "Share this new page only when the owner asked. Creation only."},
+		{name: "share-image", arg: "FILE", local: true, help: "Use a PNG or JPEG for link previews. Creation only."},
+		{name: "hide-branding", local: true, boolean: true, help: "Hide Cairn branding on the public page. Requires -share."},
+	}},
 	{"Output", []flagSpec{
 		{name: "json", local: true, boolean: true,
 			help: "Print Cairn's JSON reply instead of the address."},
@@ -91,9 +95,9 @@ so a page is never saved twice.
 type publishOptions struct {
 	file                                            string
 	title, request, summary, source, template, slug string
-	replace, agent, base                            string
+	replace, agent, base, shareImage                string
 	assets                                          []string
-	json, share                                     bool
+	json, share, hideBranding                       bool
 	baseFromEnv                                     bool
 }
 
@@ -102,7 +106,7 @@ func (c *cli) parsePublish(args []string) (publishOptions, error) {
 	fs := flag.NewFlagSet("publish", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.Usage = func() {}
-	textFlags := map[string]*string{"title": &o.title, "request": &o.request, "summary": &o.summary, "source": &o.source, "template": &o.template, "slug": &o.slug, "replace": &o.replace, "agent": &o.agent, "url": &o.base}
+	textFlags := map[string]*string{"title": &o.title, "request": &o.request, "summary": &o.summary, "source": &o.source, "template": &o.template, "slug": &o.slug, "replace": &o.replace, "agent": &o.agent, "url": &o.base, "share-image": &o.shareImage}
 	var names []string
 	for _, group := range publishGroups {
 		for _, spec := range group.flags {
@@ -112,6 +116,8 @@ func (c *cli) parsePublish(args []string) (publishOptions, error) {
 				fs.Func("asset", "", func(v string) error { o.assets = append(o.assets, v); return nil })
 			case spec.name == "share":
 				fs.BoolVar(&o.share, spec.name, false, "")
+			case spec.name == "hide-branding":
+				fs.BoolVar(&o.hideBranding, spec.name, false, "")
 			case spec.boolean:
 				fs.BoolVar(&o.json, spec.name, false, "")
 			default:
@@ -162,6 +168,12 @@ func (c *cli) parsePublish(args []string) (publishOptions, error) {
 		return o, usagef("Unexpected argument %q. publish takes one file.\nA value with spaces needs quotes.\n%s", files[1], seeFlags)
 	}
 	o.file = files[0]
+	if o.shareImage != "" && o.replace != "" {
+		return o, usagef("-share-image is creation only. Leave it out when replacing a page.")
+	}
+	if o.hideBranding && !o.share {
+		return o, usagef("-hide-branding requires -share on a new page.")
+	}
 	if o.share && o.replace != "" {
 		return o, usagef("-share is creation only. Leave it out when replacing a page.")
 	}
@@ -299,8 +311,18 @@ func (c *cli) publication(o publishOptions) ([]byte, error) {
 	}
 	text := string(data)
 	in := map[string]any{format: text}
+	if o.shareImage != "" {
+		data, err := readFile(o.shareImage, "share image")
+		if err != nil {
+			return nil, err
+		}
+		in["share_image"] = base64.StdEncoding.EncodeToString(data)
+	}
 	if o.share {
 		in["share_enabled"] = true
+		if o.hideBranding {
+			in["hide_branding"] = true
+		}
 	}
 	title := o.title
 	if title == "" {
@@ -434,6 +456,12 @@ func unwrapURL(err error) error {
 // flagFor names the flag that sets an API field.
 func flagFor(field string, o publishOptions) string {
 	switch {
+	case field == "share_image":
+		return "-share-image"
+	case field == "hide_branding":
+		return "-hide-branding"
+	case field == "share_enabled":
+		return "-share"
 	case field == "title":
 		return "-title"
 	case field == "original_request":

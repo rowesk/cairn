@@ -85,6 +85,34 @@ module.exports = async function checkPublicDisplay(browser, base, publicBase) {
   await heading.waitFor();
   assert((await heading.boundingBox()).height > 12, 'the reader hid the only copy of the title');
 
+  // Upload, inspect and replace a cover independently of the reader.
+  await owner.setViewportSize({width:390,height:844});
+  await owner.goto(base+'/manage/plain-html#sharing');
+  const picker = owner.locator('#share-image');
+  const save = owner.getByRole('button',{name:'Save sharing',exact:true});
+  const cover = await visitor.screenshot({type:'png'});
+  let previous;
+  for (const type of ['png','jpeg']) {
+   const buffer = type === 'png' ? cover : await visitor.screenshot({type:'jpeg'});
+   await picker.setInputFiles({name:'cover.'+type,mimeType:'image/'+type,buffer});
+   await owner.waitForFunction(() => document.querySelector('#share-image-preview').naturalWidth > 0);
+   assert(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await save.click();
+   await owner.getByText('Shared page appearance saved.').waitFor();
+   await visitor.goto(publicBase+'/plain-html');
+   const src = await visitor.locator('meta[property="og:image"]').getAttribute('content');
+   assert.equal(await visitor.locator('meta[name="twitter:image"]').getAttribute('content'),src);
+   assert(src.includes('/_preview/plain-html/'));
+   const link = publicBase+new URL(src).pathname;
+   assert.equal((await fetch(link)).headers.get('content-type'),'image/'+type);
+   if (previous) assert.equal((await fetch(previous)).status,404);
+   previous = link;
+  }
+  await owner.getByLabel('Remove custom image').check();
+  await save.click();
+  await owner.locator('#share-image-preview').waitFor({state:'hidden'});
+  assert.equal((await fetch(previous)).status,404);
+
   // A password still protects the unbranded page and its original file.
   await owner.goto(base + '/manage/plain-image');
   await owner.locator('#share-password').fill('sample-password');

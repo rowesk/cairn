@@ -29,7 +29,7 @@ cairn publish lamps.md -request "find me a desk lamp under £100" -summary "Find
 https://cairn.example.ts.net/k3T
 ```
 
-`cairn help publish` lists its flags. It reads `CAIRN_URL` and `CAIRN_API_KEY`, never takes the key as a flag, prints the page's full address, prints every problem with the flag to change when Cairn refuses the page, exits 1 on failure and 2 on a mistake in the command, and retries with one `Idempotency-Key`, so a page is never saved twice. `-json` prints Cairn's reply instead. `-share` shares a new page only when the owner asked; it cannot be used with `-replace`.
+`cairn help publish` lists its flags. It reads `CAIRN_URL` and `CAIRN_API_KEY`, never takes the key as a flag, prints the page's full address, prints every problem with the flag to change when Cairn refuses the page, exits 1 on failure and 2 on a mistake in the command, and retries with one `Idempotency-Key`, so a page is never saved twice. `-json` prints Cairn's reply instead. `-share` shares a new page only when the owner asked; it cannot be used with `-replace`. Use `-share -hide-branding` for an unbranded public page.
 
 The setup text in Settings tells an agent all of this in about 700 words. Copy it from the key dialog and paste it into the agent's instructions; it names `CAIRN_API_KEY` and holds no secret.
 
@@ -102,7 +102,9 @@ A create answers `201` with a `Location` header; a replace or update answers `20
 | `slug`, `url` | The page's address and its path, such as `/k3T` |
 | `private_url` | The full private address, built from the server's `CAIRN_PRIVATE_BASE_URL` (`-private-base-url`). `null` when that is not set, with a `private_url_unset` warning: join `url` to the address you sent the request to. Cairn never builds it from the request's `Host` |
 | `public_url` | The public address after requested shared creation, omitted on private creation and replacement |
-| `share_enabled` | Optional creation-only boolean; never send on PUT |
+| `share_enabled` | Optional boolean on creation. Omit on PUT. |
+| `share_image` | Optional base64 PNG or JPEG for link previews, creation only. Up to 4 MiB and 4096 pixels per side. |
+| `hide_branding` | Optional boolean on creation. Use `true` only with `share_enabled: true`. Omit on PUT. |
 | `format`, `template` | `markdown`, `html` or `file`; the Markdown template or `null` |
 | `title`, `agent`, `original_request`, `request_summary`, `request_source` | As saved |
 | `assets` | Image names, each served at `/_assets/{slug}/{name}` |
@@ -253,6 +255,26 @@ Sharing is in [docs/sharing.md](sharing.md). The API can share a new page only w
 
 Publish privately by default. Set `share_enabled` to `true` on `POST /api/pages` only when the owner asked for this page to be shared. Never set it otherwise. Tell the owner the saved `public_url` afterwards, as well as the private address. Sharing must be configured or creation fails with 503 `public_sharing_unavailable` without saving. Omitted or `false` stays private. Any supplied value on PUT is refused; replacement preserves sharing, link names and passwords. Agent-created files start private.
 
+When the owner asks to share without Cairn branding, include both fields in the creation request.
+
+```json
+{"share_enabled": true, "hide_branding": true}
+```
+
+The public reader hides the header, byline, scrolling controls, footer and default Cairn preview card. The private reader keeps its controls. Omit `hide_branding` or set it to `false` for the standard reader. Cairn rejects `hide_branding: true` without explicit sharing and rejects either field on PUT or PATCH. The page response reports `hide_branding`. Replacements preserve the owner's choice, which they can change under **Manage page → Sharing**. Short links redirect and have no branding setting.
+
+### Custom link previews
+
+Set `share_image` when creating a page or file. A cover never turns sharing on. Cairn strips image metadata and stores the cover separately from page assets. It overrides the default preview even on an unbranded reader. Only the owner can replace or remove it under **Manage page → Sharing → Share image**. Omit this field when replacing content.
+
+For HTML, use a tight screenshot of the most useful part of the page. For a PDF, use a readable crop of the first page. A finished image from an agent or designer works too. Aim for 1200 × 630. Avoid tiny full-page screenshots, private requests and browser controls. Include only material suitable for public display. Never send page contents to a third-party image service without permission.
+
+```sh
+cairn publish gallery.html -title "Summer gallery" -request "Share my gallery without Cairn branding" -share -hide-branding -share-image gallery.jpg
+```
+
+For JSON, set `share_image` to the base64-encoded file, without a filename or remote URL. This counts towards the 16 MiB JSON request limit. Use the multipart field below for files.
+
 ## Files
 
 `POST /api/files` publishes a file page from `multipart/form-data`, with the same `Authorization` header and browser-origin refusal. A file page shows a filetype icon, the title, filename, type, size and a **Download** button in place of page HTML. The Download action returns originals as `application/octet-stream` attachments.
@@ -262,6 +284,8 @@ Publish privately by default. Set `share_enabled` to `true` on `POST /api/pages`
 - `title`, `request_summary`, `request_source`, `slug`: optional, with the same rules as pages. A blank title uses the filename without its extension.
 - `agent`: only for the installation token, as for pages.
 - `share_enabled`: optional multipart text `true` or `false`, creation only. Omitted or `false` stays private. Use `true` only when the owner asks; sharing must be configured. Any supplied value on replacement is refused.
+- `share_image`: optional PNG or JPEG file part on creation. Use `-F share_image=@cover.jpg` with the file upload.
+- `hide_branding`: optional multipart text `true` or `false`, creation only. To share just the file, send `-F share_enabled=true -F hide_branding=true` with the upload.
 
 Any other field or file part is rejected with `validation_failed`. The whole request may be at most 530 MiB, including fields and multipart overhead. Cairn streams the file to a temporary file inside the data directory, never into memory or `/tmp`, and renames it into the page's object once it is complete. Interrupted uploads are removed at startup.
 

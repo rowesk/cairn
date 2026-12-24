@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Set a custom link preview under Manage page → Sharing. Agents can include a PNG or JPEG on creation with `share_image` or `-share-image`. Password-protected pages never serve the custom image.
+
+- Agents can hide Cairn branding when sharing a new page or file. Send `hide_branding: true` with `share_enabled: true`, or use `cairn publish -share -hide-branding` for Markdown and HTML. Replacements keep the owner's choice.
+
 - Build with Go 1.26.12. Update x/net and x/crypto, and refresh DOMPurify and es-toolkit in the development lockfile.
 
 - Add an optional interactive homepage at the public root. Turn it on under Settings → Homepage.
