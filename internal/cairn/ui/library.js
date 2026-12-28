@@ -1,19 +1,4 @@
 (() => {
- if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
-  document.querySelectorAll('[data-mod]').forEach(key => { key.textContent = 'Ctrl'; });
- }
- for (const menu of document.querySelectorAll('.create-menu, .type-menu')) {
-  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
-  document.addEventListener('keydown', event => {
-   if (event.key === 'Escape' && menu.open) {
-    menu.open = false;
-    menu.querySelector('summary').focus();
-   }
-  });
- }
-})();
-
-(() => {
  // Drop one-time confirmations from the address so a reload shows the plain list.
  const url = new URL(location.href), once = ['kindle', 'page', 'deleted', 'cleanup', 'done'];
  if (once.some(name => url.searchParams.has(name))) {

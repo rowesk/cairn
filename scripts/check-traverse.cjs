@@ -31,7 +31,7 @@ module.exports = async function checkTraverse(browser, base, publicBase) {
   await query.press('ArrowDown'); // Wrap from Recent items to New page.
   await query.press('ArrowDown');
   await query.press('ArrowRight');
-  await owner.locator('#target').waitFor();
+  await owner.locator('#palette-target').waitFor();
   assert(await owner.locator('#addLink input[value=private]').isChecked());
   await owner.keyboard.press('Escape');
   await query.fill('glacial');

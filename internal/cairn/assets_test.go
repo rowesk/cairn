@@ -113,7 +113,7 @@ func TestPagesUseOneHashedStylesheetAndStrictStylePolicy(t *testing.T) {
 	}
 	check(public, "/report", 401)
 	_, body := fetch(t, public, "GET", "/report", nil)
-	if !strings.Contains(string(body), `<span class="brand">`) || strings.Contains(string(body), `href="/"`) || strings.Contains(string(body), "back-link") || strings.Contains(string(body), "topbar-settings") {
+	if !strings.Contains(string(body), `<span class="brand">`) || strings.Contains(string(body), `href="/"`) || strings.Contains(string(body), "back-link") || strings.Contains(string(body), "topbar-settings") || strings.Contains(string(body), "owner-workspace") || strings.Contains(string(body), "searchDialog") {
 		t.Fatal("password form links into the library")
 	}
 	// Owner pages that used to be bare forms now share the top bar.

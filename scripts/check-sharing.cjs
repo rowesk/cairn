@@ -24,8 +24,8 @@ module.exports = async function checkSharing(browser, base, publicBase) {
   await owner.goto(base+'/import');
   await owner.locator('#document').setInputFiles({name:'fixture.zip',mimeType:'application/zip',buffer:Buffer.from('PK test fixture')});
   await owner.locator('[name=title]').fill(title);
-  await owner.locator('details summary').click();
-  await owner.locator('[name=slug]').fill(file.slice(1));
+  await owner.locator('.more-fields summary').click();
+  await owner.locator('#import-slug').fill(file.slice(1));
   await owner.getByRole('button',{name:'Save private page'}).click();
   await owner.waitForURL('**'+file);
   await expectStatus(targets,404);

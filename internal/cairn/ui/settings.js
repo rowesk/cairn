@@ -566,23 +566,40 @@
 // The links work as native anchors. Keep the desktop index in step while
 // scrolling, including the last section when it cannot reach the top.
 (() => {
- const links = [...document.querySelectorAll('.settings-index a')];
+ const index = document.querySelector('.settings-index');
+ const links = [...index.querySelectorAll('a')];
+ function edges() {
+  index.classList.toggle('has-earlier', index.scrollLeft > 1);
+  index.classList.toggle('has-later', index.scrollLeft + index.clientWidth < index.scrollWidth - 1);
+ }
+ index.addEventListener('scroll', edges, {passive: true});
+ new ResizeObserver(edges).observe(index);
  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
  let current, queued = false;
  const update = () => {
   queued = false;
   const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-  const section = end ? sections.length - 1 : sections.findLastIndex(el => el.getBoundingClientRect().top <= 48);
+  const edge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 16;
+  let section = sections.findLastIndex(el => el.getBoundingClientRect().top <= edge);
+  if (end) {
+   // Several short sections can share the final scroll position on a tall display.
+   const target = sections.findIndex(el => '#'+el.id === location.hash && el.getBoundingClientRect().top >= edge - 18);
+   section = target >= 0 ? target : sections.length - 1;
+  }
   const next = links[Math.max(0, section)];
   if (next === current) return;
   current?.removeAttribute('aria-current');
   next.setAttribute('aria-current', 'location');
   current = next;
+  if (index.scrollWidth > index.clientWidth) {
+   index.scrollLeft = current.offsetLeft - (index.clientWidth - current.offsetWidth) / 2;
+  }
  };
  const schedule = () => {
   if (!queued) requestAnimationFrame(update);
   queued = true;
  };
+ addEventListener('hashchange', schedule);
  addEventListener('scroll', schedule, {passive: true});
  addEventListener('resize', schedule);
  new ResizeObserver(schedule).observe(document.querySelector('.settings-content'));

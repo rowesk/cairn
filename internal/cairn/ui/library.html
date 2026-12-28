@@ -5,48 +5,8 @@
 {{- define "body-class" -}}traverse-library{{end}}
 {{- define "main-class" -}}workspace{{end}}
 
-{{- define "topbar" -}}
-<canvas id="art" aria-hidden="true"></canvas>
-<button type="button" id="launch" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-label="Search or run a command">{{icon "search"}}<span>Search or run a command</span><kbd aria-hidden="true"><span data-mod>⌘</span> K</kbd></button>
-{{if or .Archived .FirstRun}}
-<a class="button library-new" href="/new">{{icon "plus"}}New page</a>
-{{else}}
-<div class="create-dock">
-<div class="split-create">
-<a class="button" href="/new">{{icon "plus"}}<span>New page</span></a>
-<details class="create-menu">
-<summary aria-label="More ways to add a page">{{icon "chevron"}}</summary>
-<div class="create-options">
-<a href="/new">{{icon "pen"}}<span>Write a page<small>In Markdown, with images and diagrams</small></span></a>
-<a href="/import">{{icon "upload"}}<span>Import a file<small>Markdown, HTML, PDF, Word or an image</small></span></a>
-<a href="/new-link">{{icon "link"}}<span>Add link<small>Save a web address in your library</small></span></a>
-</div>
-</details>
-</div>
-</div>
-{{end}}
-{{- end}}
-
-{{- define "library-star" -}}
-<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 15 9l7 .7-5.2 4.9 1.5 7-6.3-3.5-6.3 3.5 1.5-7L2 9.7 9 9z"/></svg>
-{{- end}}
-
-{{- define "library-share" -}}
-<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.3l7-4.3M8.5 15l7 3"/><circle cx="6" cy="14" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="18" cy="19" r="3"/></svg>
-{{- end}}
-
-{{- define "library-type" -}}
-<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-{{- if eq . "All types"}}<path d="M3 4v16m4-16v16m5-13v13m4-16 5 15"/>
-{{- else if eq . "Pages" "Page"}}<path d="M5 3h14v18H5ZM9 8h6m-6 4h6m-6 4h3"/>
-{{- else if eq . "HTML"}}<path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>
-{{- else if eq . "Images" "Image"}}<path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4"/><circle cx="16" cy="9" r="1.5"/>
-{{- else if eq . "Video"}}<path d="M3 5h18v14H3ZM10 9l5 3-5 3Z"/>
-{{- else if eq . "Links" "Link"}}<path d="M9 15l6-6M10 6l1.5-1.5a5.6 5.6 0 0 1 8 8L18 14m-4 4-1.5 1.5a5.6 5.6 0 0 1-8-8L6 10"/>
-{{- else if eq . "Audio"}}<path d="M9 17V5l11-2v12"/><circle cx="6" cy="17" r="3"/><circle cx="17" cy="15" r="3"/>
-{{- else}}<path d="M5 3h9l5 5v13H5ZM14 3v6h5{{if eq . "PDF"}}M9 13h6m-6 4h3{{else if eq . "ZIP"}}M10 3v3m0 3v2m0 3v3{{end}}"/>
-{{- end}}</svg>
-{{- end}}
+{{- define "panorama" -}}<canvas id="art" aria-hidden="true"></canvas>{{- end}}
+{{- define "breadcrumb" -}}{{""}}{{- end}}
 
 {{- define "library-tabs" -}}
 <nav class="library-tabs" aria-label="Filter by type">{{range .Tabs}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{template "library-type" .Name}}{{.Name}} <span class="count">{{.Count}}</span></a>{{end}}</nav>
@@ -234,7 +194,6 @@
 {{- end}}
 
 {{- define "after-main" -}}
-{{template "palette" .}}
 {{- if not (and .FirstRun (not .Archived) (not .Shared))}}
 <div class="row-menu" id="row-menu" popover role="menu" aria-label="Page actions"></div>
 <template id="row-menu-items">
@@ -291,5 +250,3 @@
 {{- end}}
 
 {{- define "script" -}}{{scriptURL "library"}}{{end}}
-
-{{- define "after-script" -}}<script src="{{scriptURL "palette"}}"></script>{{end}}

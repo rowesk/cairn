@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Keep the logo, search, Settings and New page in the same positions across owner screens. Settings keeps its section links visible as you scroll.
 - Open files directly in the private reader. Choose **Preview file** or press **Space** to see the same player or image in the desktop drawer. Switching files or closing the drawer stops playback.
 - Give the library more room on wide screens and keep the panorama and controls in place when filtering or opening search.
 

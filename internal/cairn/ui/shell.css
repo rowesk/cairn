@@ -1,10 +1,4 @@
-/*
- * Shell: the one top bar every owner page shares. The brand on the left,
- * then the library commands or a way back to the library, and
- * Settings on the right. The visitor variant, used by the password form
- * and visitors' error pages, shows the brand and nothing private.
- */
-
+/* Visitors keep the plain brand. Owner controls share the library grid. */
 .topbar {
   display: flex;
   align-items: center;
@@ -62,7 +56,7 @@
   color: var(--ink);
 }
 
-/* Settings closes the bar on every owner page. */
+/* Settings stays between search and the creation menu. */
 .topbar-settings {
   display: inline-flex;
   flex-shrink: 0;
@@ -119,4 +113,33 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
   }
+}
+
+/* Keep the working area clear in the editor, which pins its own toolbar. */
+html:has(.owner-workspace:not(.traverse-library, .editor-body)) {
+  --bar-offset: 68px;
+  scroll-padding-top: calc(var(--bar-offset) + var(--index-offset, 0px));
+}
+.owner-workspace:not(.traverse-library, .editor-body) .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.owner-workspace .topbar-settings[aria-current] {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+}
+.owner-workspace .back-link {
+  margin: 0 0 var(--space-2) calc(-1 * var(--space-2));
+  max-width: 100%;
+}
+.owner-workspace .form-page { margin-top: var(--space-5); }
+.editor-workspace > .back-link {
+  display: flex;
+  width: fit-content;
+  margin: var(--space-3) 0 0 max(0px, (100% - 960px) / 2);
+  padding-left: 0;
+}
+@media (max-width: 795px) {
+  html:has(.owner-workspace:not(.traverse-library, .editor-body)) { --bar-offset: 120px; }
 }

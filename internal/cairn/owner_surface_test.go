@@ -206,18 +206,17 @@ func TestSettingsSaveAsYouGo(t *testing.T) {
 }
 
 // The top bar is the same on every owner page: brand, the page's place,
-// Settings. The library shows only collections that hold something, and
-// New page only where it adds a page.
+// Settings. Empty and archived libraries keep the same creation controls.
 func TestOneTopBarAndAQuietLibrary(t *testing.T) {
 	srv, done := start(t, t.TempDir())
 	defer done()
 	_, _, first := request(t, srv, "GET", "/", nil, "")
-	if strings.Contains(string(first), `class="topnav"`) || strings.Contains(string(first), `class="split-create"`) || !strings.Contains(string(first), "Welcome to Cairn") {
-		t.Error("first run shows empty collections or a second way to write")
+	if strings.Contains(string(first), `class="topnav"`) || !strings.Contains(string(first), `class="split-create"`) || !strings.Contains(string(first), "Welcome to Cairn") {
+		t.Error("first run lost its welcome or shared navigation")
 	}
 	_, _, archive := request(t, srv, "GET", "/?archived=1", nil, "")
-	if strings.Contains(string(archive), "Ways to add your first page") || !strings.Contains(string(archive), "Nothing in the archive") || strings.Contains(string(archive), `class="split-create"`) {
-		t.Error("the archive borrows the first-run page or offers New page")
+	if strings.Contains(string(archive), "Ways to add your first page") || !strings.Contains(string(archive), "Nothing in the archive") || !strings.Contains(string(archive), `class="split-create"`) {
+		t.Error("archive must keep the standard header and its own empty state")
 	}
 	request(t, srv, "POST", "/api/pages", page("Bulb comparison"), token)
 	_, _, library := request(t, srv, "GET", "/", nil, "")
@@ -241,7 +240,7 @@ func TestOneTopBarAndAQuietLibrary(t *testing.T) {
 		t.Error("settings does not mark itself in the bar")
 	}
 	_, _, missing := request(t, srv, "GET", "/no-such-page", nil, "")
-	if !strings.Contains(string(missing), `<body class="problem-body">`) || strings.Contains(string(missing), "back-link") {
+	if !strings.Contains(string(missing), `<body class="owner-workspace problem-body">`) || strings.Contains(string(missing), "back-link") {
 		t.Error("the owner 404 is not the visitor page's sibling")
 	}
 }
