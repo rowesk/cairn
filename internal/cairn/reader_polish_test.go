@@ -109,7 +109,7 @@ func TestReaderChromeIsOneGridForEveryPageType(t *testing.T) {
 			t.Fatalf("%s: %d %s", p["slug"], status, body)
 		}
 	}
-	nav := regexp.MustCompile(`(?s)<div class="reading-nav reader-grid">\s*<a class="brand" href="/">.*?</a>\s*<div class="reading-actions">\s*<p class="access-status">.*?</p>\s*<button type="button" class="nav-button copy-link wide-action" data-copy-link hidden>.*?</button>\s*<button type="button" class="nav-button more-button" popovertarget="reader-menu"`)
+	nav := regexp.MustCompile(`(?s)<div class="reading-nav">\s*<a class="brand" href="/">.*?</a>\s*<div class="reading-actions">\s*<p class="access-status">.*?</p>\s*<button type="button" class="nav-button copy-link wide-action" data-copy-link hidden>.*?</button>\s*<button type="button" class="nav-button more-button" popovertarget="reader-menu"`)
 	for slug, want := range map[string]struct{ cover, body string }{
 		"report-page":     {`<header class="reader-cover blue-hour"`, `class="reading-shell has-contents rail-layout is-owner"`},
 		"short-page":      {`<header class="reader-cover blue-hour"`, `class="reading-shell is-owner"`},

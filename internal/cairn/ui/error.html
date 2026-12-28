@@ -3,7 +3,9 @@
 {{- define "title" -}}{{.Title}} · Cairn{{end}}
 
 {{- /* The page's one action is the way on, so the top bar adds no second one. */ -}}
-{{- define "topbar" -}}<span class="topbar-spacer"></span>{{end}}
+{{- define "breadcrumb"}}{{""}}{{end}}
+{{- define "after-script"}}{{""}}{{end}}
+{{- define "topbar" -}}{{template "settings-link" .}}{{end}}
 
 {{- define "body-class" -}}problem-body{{end}}
 

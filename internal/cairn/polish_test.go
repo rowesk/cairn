@@ -34,7 +34,7 @@ func TestPageScriptsAreCachedFiles(t *testing.T) {
 		code, h, body := request(t, server, "GET", path, nil, "")
 		tags := scriptTag.FindAllString(string(body), -1)
 		names := []string{name}
-		if name == "library" {
+		if server == private && name != "reader" && name != "focus" {
 			names = append(names, "palette")
 		}
 		if code >= 500 || len(tags) != len(names) {

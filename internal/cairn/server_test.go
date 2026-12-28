@@ -358,7 +358,8 @@ func TestManualImportUsesPrivatePublishingPath(t *testing.T) {
 		t.Fatalf("form: %d", status)
 	}
 	marker := `name="csrf" value="`
-	parts := strings.Split(string(body), marker)
+	main, _, _ := strings.Cut(string(body), "</main>")
+	parts := strings.Split(main, marker)
 	if len(parts) != 2 {
 		t.Fatal("missing CSRF field")
 	}

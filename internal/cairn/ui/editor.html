@@ -2,7 +2,7 @@
 
 {{- define "title" -}}{{if .Editing}}Edit {{.Title}}{{else}}New page{{end}} · Cairn{{end}}
 
-{{- define "topbar" -}}
+{{- define "breadcrumb" -}}
 {{if .Editing}}<a class="back-link" href="/{{.Page}}">{{icon "back"}}<span>{{.SavedTitle}}</span></a>{{else}}<a class="back-link" href="/">{{icon "back"}}<span>Library</span></a>{{end}}
 {{- end}}
 

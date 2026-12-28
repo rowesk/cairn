@@ -179,12 +179,12 @@ async function freePort() {
   await page.waitForFunction(()=>document.querySelector('.compact-section').textContent==='Section 2'&&!document.body.classList.contains('contents-open'));
   await page.goto(base+'/import');
   await page.locator('[name=document]').setInputFiles({name:'notes.md',mimeType:'text/markdown',buffer:Buffer.from('# Imported from a file\n\nA private report.')});
-  await page.locator('[name=title]').fill('Imported notes');await page.locator('details summary').click();await page.locator('[name=agent]').fill('the owner');await page.locator('[name=original_request]').fill('Private import request');await page.locator('[name=slug]').fill('import-check');
+  await page.locator('[name=title]').fill('Imported notes');await page.locator('.more-fields summary').click();await page.locator('[name=agent]').fill('the owner');await page.locator('[name=original_request]').fill('Private import request');await page.locator('#import-slug').fill('import-check');
   await page.getByRole('button',{name:'Save private page'}).click();await page.waitForURL('**/import-check',{timeout:5000}).catch(async()=>{throw Error('Import failed at '+page.url()+': '+await page.locator('body').innerText())});
   await page.frameLocator('iframe').getByRole('heading',{name:'Imported from a file'}).waitFor();
   await page.goto(base+'/import');
   await page.locator('[name=document]').setInputFiles({name:'Holiday photos.zip',mimeType:'application/zip',buffer:Buffer.alloc(3<<20,7)});
-  await page.locator('details summary').click();await page.locator('[name=slug]').fill('file-check');
+  await page.locator('.more-fields summary').click();await page.locator('#import-slug').fill('file-check');
   await page.getByRole('button',{name:'Save private page'}).click();await page.waitForURL('**/file-check');
   for(const width of [390,1280]){
    await page.setViewportSize({width,height:844});await page.goto(base+'/file-check');await page.locator('.file-page .file-icon-archive').waitFor();
@@ -225,7 +225,7 @@ async function freePort() {
   if(direct!==null && !direct.endsWith('.zip'))throw Error('wrong direct link: '+direct);
   await page.goto(base+'/import');
   await page.locator('[name=document]').setInputFiles({name:'custom.html',mimeType:'text/html',buffer:Buffer.from('<h1>Custom HTML import</h1>')});
-  await page.locator('[name=title]').fill('Custom HTML');await page.locator('details summary').click();await page.locator('[name=agent]').fill('the owner');await page.locator('[name=original_request]').fill('Private HTML request');await page.locator('[name=slug]').fill('html-import');
+  await page.locator('[name=title]').fill('Custom HTML');await page.locator('.more-fields summary').click();await page.locator('[name=agent]').fill('the owner');await page.locator('[name=original_request]').fill('Private HTML request');await page.locator('#import-slug').fill('html-import');
   await page.getByRole('button',{name:'Save private page'}).click();await page.waitForURL('**/html-import');await page.frameLocator('iframe').getByRole('heading',{name:'Custom HTML import'}).waitFor();
   await page.goto(base+'/');await page.locator('#filter-toggle').click();await page.getByRole('searchbox').fill('Private HTML request');
   await page.getByRole('heading',{name:'Custom HTML',exact:true}).waitFor();await page.getByRole('button',{name:'Actions for Custom HTML',exact:true}).click();await page.locator('.row-menu:popover-open').getByRole('menuitem',{name:/^Manage page/}).click();
@@ -710,8 +710,8 @@ async function freePort() {
    if((await fetch(publicBase+'/flow-link')).status!==404)throw Error('turning sharing off left the link working');
    // Keyboard: the manage page reads top to bottom. Save title waits for an edit, so it is no stop until then.
    await owner.goto(base+'/manage/flowing');await owner.keyboard.press('Tab');
-   const order=[];for(let i=0;i<9;i++){await owner.keyboard.press('Tab');order.push(await owner.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('role')||a.textContent.trim()}));}
-   if(order.join(' > ')!=='Cairn > Library > Settings > page-title > Open page > Preview as visitor > Set up sharing > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
+   const order=[];for(let i=0;i<12;i++){await owner.keyboard.press('Tab');order.push(await owner.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('role')||a.getAttribute('aria-label')||a.textContent.trim()}));}
+   if(order.join(' > ')!=='Cairn > launch > Settings > New page > More ways to add a page > Library > page-title > Open page > Preview as visitor > Set up sharing > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
    // Delete page opens its confirmation with focus on the question; Escape closes it and returns.
    await owner.keyboard.press('Enter');await owner.waitForFunction(()=>document.activeElement.classList.contains('confirm-question'));
    await owner.keyboard.press('Escape');await owner.waitForFunction(()=>!document.querySelector('.delete-confirm').open&&document.activeElement.matches('.delete-confirm summary'));
@@ -741,7 +741,7 @@ async function freePort() {
    const plain=await plainImport.newPage();await plain.goto(base+'/import');
    if(!await plain.locator('[name=document]').isVisible())throw Error('no-JavaScript import hides the file input');
    await plain.locator('[name=document]').setInputFiles({name:'plain.md',mimeType:'text/markdown',buffer:Buffer.from('# Plain import')});
-   await plain.locator('summary').click();await plain.locator('#import-slug').fill('plain-import');await plain.getByRole('button',{name:'Save private page'}).click();await plain.waitForURL('**/plain-import');
+   await plain.locator('.more-fields summary').click();await plain.locator('#import-slug').fill('plain-import');await plain.getByRole('button',{name:'Save private page'}).click();await plain.waitForURL('**/plain-import');
   }finally{await plainImport.close();}
   // Draft protection: a reload restores unsaved writing, discard clears it, saving clears it.
   await page.goto(base+'/new');await page.getByLabel('Title',{exact:true}).fill('Unsaved thought');await page.getByLabel('Markdown',{exact:true}).fill('Words I would hate to lose.');await page.waitForTimeout(600);
@@ -1402,6 +1402,7 @@ async function freePort() {
   await require('./check-sharing.cjs')(browser,base,publicBase);
   await require('./check-traverse.cjs')(browser,base,publicBase);
   await require('./check-file-view.cjs')(browser,base,publicBase);
+  await require('./check-navigation.cjs')(browser,base,'report');
   console.log('Headless Chromium passed: broken states put right (the owner\'s own name refused before any key dialog, taken link names never shown as addresses, Kindle addresses checked before saving with one amber warning, Send to Kindle failures named by cause with Try again only where it helps, the bar naming a section once its heading reaches the bar at 390, 820 and 1440px, never two truncations, one wrong password costing nothing and a held try keeping what was typed, spoken separators and labelled sharing icons, search snippets that explain the hit, the draft note as a toast, New page clear of other header controls and rows, file pages offering one download to the owner and authorised visitors, whole formatting samples and preview tables, numbers kept with their units, Minimal portraits, one-sentence refusals, toasts clear of the text, one primary action in sharing, and Mermaid labels clear of grid lines and halos), owner forms without browser bubbles, toasts that keep the page still, settings that save as you go, the shortcut setting, a phone library in the first screen, no sideways scrolling at 320px, dates in each browser time zone, 44px touch targets and unzoomed fields, one reader grid for every page type, contents that never float over custom pages and end between entries beside wide diagrams, full-width comparisons, the bar naming the section being read, keys that follow the shortcut setting and show their focus, a single truncation in the bar, reports that cannot steer or stretch the reader, Mermaid fetched only near its diagram, text alternatives for charts and diagrams, reduced motion as a fade, responsive readers, sandbox isolation, images, charts, imports, library lifecycle, matching share paths, passwords, revocation, editor preview/save, agent keys, settings, four themes and System applied in one click (every surface dark in Dark, Futuristic and System at night, reports following through the scheme message, custom HTML kept as its own sheet, shared pages on their own theme, the no-JavaScript form), Send to Kindle, the agent key dialog (create, copy, setup text, test, rotate and revoke in place, focus kept and returned), the shared shell, visible focus, touch targets, cached assets, deferred runtime, font loading per theme, the sharing control, the password gate, the import drop zone, draft restore (kept by page, expiring after 30 days, cleared on delete), themed errors, first run, search as you type, keyboard list navigation, undo archive, paging, editing saved pages and Markdown reports on phones (footnotes, scroll regions, diagrams, charts, pinned header rows and the dark report scheme), and the reader keyboard paths, overflow menu, copying in place, pinned header rows below the bar, end of page, visitor strip and contents without JavaScript.');
  }finally{
   if(browser)await browser.close();

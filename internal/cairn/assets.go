@@ -47,8 +47,8 @@ var (
 	scriptURL = map[string]string{}
 )
 
-// Each page's main script includes the shared focus script. The library
-// loads the command palette afterwards without running focus a second time.
+// Each page's main script includes the shared focus script. Owner screens
+// load the command palette afterwards without running focus a second time.
 func pageScripts() map[string]string {
 	return map[string]string{
 		"focus":    focusJS,

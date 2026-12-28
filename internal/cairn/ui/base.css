@@ -71,14 +71,14 @@ summary {
   color: var(--ink);
 }
 
-/* Let the browser reserve its native track on the library. WebKit
+/* Let the browser reserve its native track on owner screens. WebKit
    discards the gutter when a custom root scrollbar is hidden by a dialog. */
-:where(html:not(:has(.traverse-library)), body:not(.traverse-library), body *)::-webkit-scrollbar {
+:where(html:not(:has(.owner-workspace, .reading-shell.is-owner)), body:not(.owner-workspace, .reading-shell.is-owner), body *)::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
-:where(html:not(:has(.traverse-library)), body:not(.traverse-library), body *)::-webkit-scrollbar-thumb {
+:where(html:not(:has(.owner-workspace, .reading-shell.is-owner)), body:not(.owner-workspace, .reading-shell.is-owner), body *)::-webkit-scrollbar-thumb {
   background: var(--scrollbar);
   border-radius: var(--radius-control);
 }

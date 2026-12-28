@@ -30,6 +30,13 @@ var libraryJS = focusJS + "\n" + libraryBodyJS
 const uiAssetPolicy = "style-src 'self'; font-src 'self'; script-src 'self'; manifest-src 'self'"
 
 var uiFunctions = template.FuncMap{
+	"paletteTypes": func() []string {
+		names := make([]string, len(libraryTypes))
+		for i, t := range libraryTypes {
+			names[i] = t.name
+		}
+		return names
+	},
 	"publicPreview": publicPreview,
 	"contentOnly": func(data any) bool {
 		switch d := data.(type) {
@@ -83,14 +90,15 @@ var uiFunctions = template.FuncMap{
 type ownerChrome struct {
 	// ShortcutsOff puts data-shortcuts="off" on <html>, so the page's script
 	// leaves keys alone (WCAG 2.1.4).
-	ShortcutsOff bool
+	ShortcutsOff   bool
+	PaletteSharing bool
 }
 
 func (c ownerChrome) shortcutsOff() bool { return c.ShortcutsOff }
 
 // chrome reads the owner's shell preferences.
 func (s *Server) chrome() ownerChrome {
-	return ownerChrome{ShortcutsOff: !s.preferences().Shortcuts}
+	return ownerChrome{PaletteSharing: s.cfg.PublicBaseURL != "", ShortcutsOff: !s.preferences().Shortcuts}
 }
 
 // avatarTints is how many tints initials avatars come in. Each theme defines
@@ -179,7 +187,7 @@ func uiIcon(name string) template.HTML {
 // layoutView holds the shared shell from ui/layout.html. Pages are parsed on
 // a copy of it, so every page gets the same head, skip link, top bar and
 // landmarks. See ui/layout.html for the blocks a page can define.
-var layoutView = template.Must(template.Must(template.New("layout").Funcs(uiFunctions).Parse(layoutHTML)).Parse(feedbackHTML))
+var layoutView = template.Must(template.Must(template.New("layout").Funcs(uiFunctions).Parse(layoutHTML + paletteHTML)).Parse(feedbackHTML))
 
 // pageView parses one page template on top of the shared layout. funcs adds
 // page-specific helpers, such as the page's own script.
@@ -194,7 +202,7 @@ func pageView(name, source string, funcs template.FuncMap) *template.Template {
 //go:embed ui/palette.html
 var paletteHTML string
 
-var libraryView = pageView("library", libraryHTML+paletteHTML, nil)
+var libraryView = pageView("library", libraryHTML, nil)
 
 //go:embed ui/import.html
 var importHTML string
@@ -219,7 +227,7 @@ var manageView = pageView("manage", manageHTML, nil)
 
 var passwordView = pageView("password", passwordHTML, nil)
 
-// formPageHeaders are the headers of the import, manage and password pages.
+// The visitor password form has no private command palette or network access.
 func formPageHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "same-origin")

@@ -1,11 +1,29 @@
 (() => {
+ if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+  document.querySelectorAll('[data-mod]').forEach(key => { key.textContent = 'Ctrl'; });
+ }
+ for (const menu of document.querySelectorAll('.create-menu, .type-menu')) {
+  menu.addEventListener('focusout', event => {
+   if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  });
+  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  document.addEventListener('keydown', event => {
+   if (event.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+   }
+  });
+ }
+})();
+
+(() => {
  const dialog = document.getElementById('searchDialog');
  const launch = document.getElementById('launch');
  if (!dialog || !launch) return;
 
  const $ = selector => dialog.querySelector(selector);
  const query = $('#query'), list = $('#palette-results'), status = $('#palette-status');
- const form = $('#addLink'), target = $('#target'), slug = $('#slug'), save = $('#saveLink');
+ const form = $('#addLink'), target = $('#palette-target'), slug = $('#palette-slug'), save = $('#saveLink');
  const icons = new Map([...$('#palette-icons').content.children].map(el => [el.dataset.glyph, el.firstElementChild]));
  const icon = name => (icons.get(name) || icons.get('filter')).cloneNode(true);
  const levels = [];
@@ -309,7 +327,10 @@
   $('#linkError').textContent = '';
  }
  for (const field of [target, slug]) field.addEventListener('input', () => cairnFields.clear(field));
- form.addEventListener('change', describeScope);
+ // Replacing the button label on URL blur can cancel the click in WebKit.
+ form.addEventListener('change', event => {
+  if (event.target.name === 'action') describeScope();
+ });
  form.addEventListener('submit', async event => {
   event.preventDefault();
   if (save.disabled) return;

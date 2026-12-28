@@ -186,7 +186,7 @@ func (s *Server) newShortLink(w http.ResponseWriter, r *http.Request) {
 		s.methodNotAllowed(w, "GET, HEAD, POST")
 		return
 	}
-	formPageHeaders(w)
+	privateFormHeaders(w)
 	w.WriteHeader(status)
 	_ = shortNewView.Execute(w, d)
 }

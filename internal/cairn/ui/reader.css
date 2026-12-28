@@ -4,10 +4,10 @@
  * page details, contents, the end of the page and the report frame. A
  * visitor's view swaps the cover for a neutral strip.
  *
- * One grid for every page type and width: the report's text column (43.5rem,
+ * The owner toolbar follows the library edges. The reading grid uses the report's text column (43.5rem,
  * the measure of Cairn's templates, centred with the report's own gutter).
  * The cover, strip, bar, details and end of the page put their edges on it,
- * so the brand, the toolbar and the title stand still when [ and ] move
+ * so the title stands still when [ and ] move
  * between a report, a short page, a comparison and a custom page. Only the
  * report inside the frame may lay itself out differently. Contents float in
  * the left margin when it has room, on template pages that allow it.
@@ -198,8 +198,8 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
-  min-height: 64px;
-  padding-block: var(--space-3);
+  min-height: 68px;
+  padding: var(--space-2) var(--library-gutter);
 }
 
 .reader-cover .brand {
@@ -543,10 +543,7 @@
 }
 
 /* The owner's strip keeps the toolbar row of the cover above its byline. */
-.owner-strip .reading-nav {
-  min-height: 56px;
-  padding-block: var(--space-2);
-}
+.is-owner .compact-inner { padding-inline: var(--library-gutter); }
 
 .owner-strip .report-heading {
   padding-top: 0;
@@ -1510,12 +1507,6 @@ html:has(.reader-queue:modal) {
 @media (max-width: 760px) {
   .reading-nav {
     gap: var(--space-2);
-    min-height: 56px;
-    padding-block: var(--space-2);
-  }
-
-  .reader-cover .brand {
-    font-size: var(--text-heading);
   }
 
   .wide-action,

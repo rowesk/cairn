@@ -53,7 +53,7 @@ type importData struct {
 }
 
 func (s *Server) renderImport(w http.ResponseWriter, d importData, status int) {
-	formPageHeaders(w)
+	privateFormHeaders(w)
 	w.WriteHeader(status)
 	_ = importView.Execute(w, d)
 }

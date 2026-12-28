@@ -1143,7 +1143,7 @@ func (s *Server) archiveFromList(w http.ResponseWriter, r *http.Request) {
 func privateFormHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "same-origin")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 }
 func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, "/manage/")
@@ -1689,7 +1689,7 @@ func (s *Server) renderManage(w http.ResponseWriter, d manageData, status int) {
 		}
 	}
 	d.ownerChrome = s.chrome()
-	formPageHeaders(w)
+	privateFormHeaders(w)
 	w.WriteHeader(status)
 	if d.Page.Kind == "link" {
 		_ = shortManageView.Execute(w, d)

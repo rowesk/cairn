@@ -6,9 +6,8 @@
     main        contents of <main id="main">, required
     main-class  class list for <main>
     body-class  class list for <body>
-    topbar      what follows the brand in the owner top bar
-                (default: a back link to the library; the library puts its
-                commands here, error pages nothing)
+    panorama    optional library artwork behind the shared controls
+    breadcrumb  contextual way back beneath the controls
     settings-current  ` aria-current="page"` on the Settings page only
     after-main  dialogs and other content outside <main>
     after-script  optional scripts that depend on the page script
@@ -34,9 +33,30 @@
 {{- define "main-class"}}{{end}}
 {{- define "body-class"}}{{end}}
 {{- define "after-main"}}{{end}}
-{{- define "after-script"}}{{end}}
+{{- define "after-script"}}{{template "palette" .}}<script src="{{scriptURL "palette"}}"></script>{{end}}
 {{- define "settings-current"}}{{end}}
-{{- define "topbar"}}<a class="back-link" href="/">{{icon "back"}}<span>Library</span></a>{{end}}
+{{- define "topbar" -}}
+{{template "panorama" .}}
+<button type="button" id="launch" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-label="Search or run a command">{{icon "search"}}<span>Search or run a command</span><kbd aria-hidden="true"><span data-mod>⌘</span> K</kbd></button>
+{{template "settings-link" .}}
+<div class="create-dock">
+<div class="split-create">
+<a class="button" href="/new">{{icon "plus"}}<span>New page</span></a>
+<details class="create-menu">
+<summary aria-label="More ways to add a page">{{icon "chevron"}}</summary>
+<div class="create-options">
+<a href="/new">{{icon "pen"}}<span>Write a page<small>In Markdown, with images and diagrams</small></span></a>
+<a href="/import">{{icon "upload"}}<span>Import a file<small>Markdown, HTML, PDF, Word or an image</small></span></a>
+<a href="/new-link">{{icon "link"}}<span>Add link<small>Save a web address in your library</small></span></a>
+</div>
+</details>
+</div>
+</div>
+{{- end}}
+
+{{- define "settings-link"}}<a class="topbar-settings" href="/settings"{{template "settings-current" .}}>{{icon "settings"}}<span class="topbar-settings-label">Settings</span></a>{{end}}
+{{- define "panorama"}}{{end}}
+{{- define "breadcrumb"}}<a class="back-link" href="/">{{icon "back"}}<span>Library</span></a>{{end}}
 {{- define "script"}}{{scriptURL "focus"}}{{end}}
 
 {{- define "head"}}
@@ -110,15 +130,15 @@
 <head>
 {{- template "head" .}}
 </head>
-<body class="{{template "body-class" .}}">
+<body class="owner-workspace {{template "body-class" .}}">
 {{template "skip-link"}}
 <header class="topbar">
 <a class="brand" href="/">{{template "traverse-mark"}}<span class="brand-word">Cairn</span></a>
 {{template "topbar" .}}
-<a class="topbar-settings" href="/settings"{{template "settings-current" .}}>{{icon "settings"}}<span class="topbar-settings-label">Settings</span></a>
 </header>
 {{template "toasts" .Notice}}
 <main id="main" class="{{template "main-class" .}}">
+{{- template "breadcrumb" .}}
 {{- template "main" .}}
 </main>
 {{- template "after-main" .}}
