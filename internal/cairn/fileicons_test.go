@@ -73,3 +73,42 @@ func TestFileIcon(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnerFileViewCoverage(t *testing.T) {
+	// Every extension with an icon has an explicit reader and drawer
+	// expectation. A blank mode means the original icon and download alone.
+	modes := map[string]string{
+		"image": "png jpg jpeg gif webp avif bmp svg heic heif tif tiff",
+		"video": "mp4 mov m4v webm mkv avi",
+		"audio": "mp3 wav m4a aac flac ogg oga opus aiff aif",
+		"pdf":   "pdf",
+		"html":  "html htm",
+		"text":  "csv tsv txt md json xml yaml yml toml log go js jsx ts tsx py rb php css sh swift java c h cpp rs sql",
+		"":      "zip 7z rar tar gz tgz bz2 xz zst dmg iso xlsx xls xlsm ods numbers doc docx odt rtf pages epub ppt pptx odp key raw cr2 nef dng psd psb ai sketch fig xd indd afdesign afphoto eps sqlite db",
+	}
+	checked := map[string]bool{}
+	for mode, group := range modes {
+		for _, ext := range strings.Fields(group) {
+			name := "Original." + strings.ToUpper(ext)
+			p := libraryItem{Slug: "private", File: true, FileName: name, FileSize: 100, DirectLink: "https://example.org/public." + ext}
+			view := p.FileView()
+			if view.Preview != mode || view.DirectPath != "/private."+strings.ToUpper(ext) {
+				t.Errorf("%s: got %q at %q, want %q at private original", ext, view.Preview, view.DirectPath, mode)
+			}
+			if category := fileCategory(name); category == "other" || !strings.Contains(string(fileIcon(name)), "file-icon-"+category) {
+				t.Errorf("%s: missing type icon", ext)
+			}
+			checked[ext] = true
+		}
+	}
+	for ext := range fileCategories {
+		if !checked[ext] {
+			t.Errorf("missing preview expectation for %q", ext)
+		}
+	}
+	for _, name := range []string{"no-extension", "data.unknown", "too-large.txt"} {
+		if ownerFilePreview(name, 1<<20+1) != "" {
+			t.Errorf("expected a download card for %q", name)
+		}
+	}
+}

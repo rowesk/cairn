@@ -26,6 +26,8 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   assert.equal((await fetch(publicBase+'/'+slug)).status,404);
  }
  try {
+  await upload('viewer-zip','bundle.zip',Buffer.from('PK\x05\x06'+'\x00'.repeat(18)));
+  await upload('viewer-unsupported','unsupported.webm','not a video');
   await upload('viewer-audio','voice.wav',silence());
   await upload('viewer-image','photo.png',png);
   await upload('viewer-html','sample.html','<!doctype html><body><script>document.body.textContent=window.origin</script>');
@@ -79,6 +81,14 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await owner.locator('#preview-next').click();
   await owner.waitForFunction(()=>document.querySelector('#preview-file img')?.naturalWidth===1);
   assert.equal(await owner.locator('#preview-file .file-download').getAttribute('href'),'/viewer-image?download=1');
+  await owner.locator('#preview-next').click();
+  await owner.waitForFunction(()=>document.querySelector('#preview-file video')?.hidden);
+  await owner.locator('#preview-file .file-icon-video').waitFor();
+  await owner.locator('#preview-next').click();
+  await owner.locator('#preview-file .file-icon-archive').waitFor();
+  assert.equal(await owner.locator('#preview-file .file-preview').count(),0);
+  assert.equal(await owner.locator('#preview-file .file-name').innerText(),'bundle.zip');
+  assert.equal(await owner.locator('#preview-file .file-facts').innerText(),'ZIP archive · 22 bytes');
   await owner.keyboard.press('Escape');
   await owner.waitForFunction(()=>!document.querySelector('#preview-file').childElementCount);
   await title('audio').press('Space');

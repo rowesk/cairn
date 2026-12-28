@@ -490,7 +490,7 @@ kbd {
   padding-block: var(--space-6);
 }
 
-#preview-file :is(img, video, iframe).file-preview {
+#preview-file :is(img, video, iframe, object).file-preview {
   max-width: 100%;
   max-height: min(72dvh, 100% - var(--space-6));
 }

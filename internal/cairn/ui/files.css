@@ -70,7 +70,7 @@
   --file-hue: var(--muted);
 }
 
-/* File page: one card in place of the report frame. */
+/* A file keeps its original icon and download below any preview. */
 .file-page {
   padding: clamp(var(--space-7), 6vw, var(--file-icon-size)) var(--space-6) var(--space-8);
 }
@@ -168,4 +168,7 @@
 }
 .file-preview-document {
   height: 75vh;
+}
+object.file-preview-document {
+  object-fit: fill;
 }

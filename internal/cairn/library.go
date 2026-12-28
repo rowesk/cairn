@@ -54,7 +54,7 @@ type libraryItem struct {
 // copying and can point at a different, password-protected public slug.
 func (p libraryItem) FileView() readerData {
 	return readerData{
-		Slug: p.Slug, Title: p.Title, FileName: p.FileName, FileSize: p.FileSize,
+		Owner: true, Slug: p.Slug, Title: p.Title, FileName: p.FileName, FileSize: p.FileSize,
 		DirectPath: "/" + p.Slug + filepath.Ext(p.FileName),
 		Preview:    ownerFilePreview(p.FileName, p.FileSize),
 	}
@@ -359,7 +359,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		data.NoticeSlug = ""
 	}
 	privateFormHeaders(w)
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self' data:; media-src 'self'; object-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	switch fragment {
 	case "list":
 		_ = libraryView.ExecuteTemplate(w, "list", data)

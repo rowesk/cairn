@@ -248,6 +248,9 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	}
 	if owner {
 		filePolicy += " connect-src 'self';"
+		if d.Preview == "pdf" {
+			filePolicy += " object-src 'self';"
+		}
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-src 'self'; "+uiAssetPolicy+"; "+filePolicy+" base-uri 'none'; form-action "+formAction+"; frame-ancestors 'none'")
 	if d.HideBranding {
@@ -357,7 +360,8 @@ func (p savedPage) HTMLFile() bool {
 // Keep public readers on their saved presentation. The private file page
 // and quick preview also show sandboxed HTML and small plain-text files.
 func ownerFilePreview(name string, size int64) string {
-	switch directType(name) {
+	typ := ownerDirectType(name)
+	switch typ {
 	case "text/html; charset=utf-8":
 		return "html"
 	case "text/plain; charset=utf-8":
@@ -365,7 +369,7 @@ func ownerFilePreview(name string, size int64) string {
 			return "text"
 		}
 	}
-	return filePreview(name)
+	return previewForType(typ)
 }
 
 func (s *Server) ownerReader(w http.ResponseWriter, r *http.Request, p savedPage) {

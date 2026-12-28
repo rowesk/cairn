@@ -22,6 +22,7 @@
 */}}
 {{- define "file-content" -}}
 {{if eq .Preview "image"}}<img class="file-preview" src="{{.DirectPath}}" alt="{{.Title}}">
+{{else if and .Owner (eq .Preview "pdf")}}<object class="file-preview file-preview-document" type="application/pdf" data="{{.DirectPath}}" aria-label="{{.Title}}"><p>This browser can’t preview the PDF. Download it below.</p></object>
 {{else if eq .Preview "pdf"}}<iframe class="file-preview file-preview-document" src="{{.DirectPath}}" title="{{.Title}}"></iframe>
 {{else if eq .Preview "video"}}<video playsinline aria-label="{{.Title}}" class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></video>
 {{else if eq .Preview "audio"}}<audio aria-label="{{.Title}}" class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></audio>

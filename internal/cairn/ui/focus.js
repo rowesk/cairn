@@ -22,6 +22,19 @@
  addEventListener('focus', () => { for (const f of frames()) f.classList.remove('has-focus'); });
 })();
 
+// A codec or image format may work in one browser and fail in another.
+// Keep the icon and original download instead of a broken player. A file
+// page can finish loading before this script runs. The drawer loads later.
+(() => {
+ const failed = el => {
+  if (el.matches?.('img.file-preview, audio.file-preview, video.file-preview')) el.hidden = true;
+ };
+ document.addEventListener('error', event => failed(event.target), true);
+ for (const el of document.querySelectorAll('.file-page .file-preview')) {
+  if (el.error || (el.complete && !el.naturalWidth)) failed(el);
+ }
+})();
+
 // Reports Cairn rendered follow the theme: dark in Dark and Futuristic, and
 // in System when the device is dark; black on white in Minimal.
 // cairnScheme() is the cairn:scheme message for a report frame;
