@@ -1,21 +1,18 @@
 /*
- * Forms: the paper form page (import and page management), its fields with
+ * Forms: the single-column form page (import and page management), its fields with
  * help and inline errors, grouped inputs, the import drop zone, and the
  * sections of the manage page.
  */
 
 .form-page {
-  width: calc(100% - 2 * var(--space-6));
-  max-width: 760px;
-  margin: var(--space-7) auto var(--space-8);
-  padding: var(--space-7);
-  border-radius: var(--radius-panel);
-  background: var(--paper);
+  width: min(92%, 720px);
+  margin: var(--space-8) auto;
 }
 
 .form-page h1 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-headline);
+  letter-spacing: -.035em;
 }
 
 .form-page h2 {
@@ -54,8 +51,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-label);
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
 }
 
 .field-optional {
@@ -96,8 +93,8 @@
 
 .field-help {
   color: var(--muted);
-  font-size: var(--text-meta);
-  line-height: 1.6;
+  font-size: var(--text-label);
+  line-height: 1.5;
 }
 
 .field-error,
@@ -309,9 +306,9 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: max(var(--control-height), var(--target));
-  font-size: var(--text-label);
-  font-weight: 500;
+  min-height: 56px;
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
   list-style: none;
 }
 
@@ -321,6 +318,7 @@ button:disabled {
 
 .more-fields > summary::before {
   content: "";
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   margin: 0 var(--space-1);
@@ -336,7 +334,13 @@ button:disabled {
 
 .more-fields > summary span {
   color: var(--muted);
+  font-size: var(--text-label);
   font-weight: 400;
+}
+
+.file-import-choice {
+  min-height: 44px;
+  cursor: pointer;
 }
 
 .more-fields-body {
@@ -351,9 +355,9 @@ button:disabled {
 
 .dropzone {
   position: relative;
-  border: 1px dashed var(--icon-ink);
+  border: 1px dashed var(--field-line);
   border-radius: var(--radius-menu);
-  background: var(--table-bg);
+  background: var(--paper);
   transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
@@ -378,7 +382,7 @@ button:disabled {
 .dropzone.is-enhanced:hover,
 .dropzone.is-dragging {
   border-color: var(--accent);
-  background: var(--hover-bg);
+  background: var(--wash);
 }
 
 :root:not([data-input-modality="pointer"]) .dropzone:has(.dropzone-input:focus) {
@@ -394,7 +398,8 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  min-height: 120px;
+  min-height: 146px;
+  justify-content: center;
   padding: var(--space-6);
 }
 
@@ -404,8 +409,8 @@ button:disabled {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-round);
-  background: var(--paper);
+  border-radius: var(--radius-menu);
+  background: var(--wash);
   color: var(--accent);
 }
 
@@ -427,7 +432,8 @@ button:disabled {
 
 .dropzone-title {
   color: var(--accent);
-  font-weight: 500;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-button);
 }
 
 .dropzone-title span {
@@ -483,7 +489,41 @@ button:disabled {
    section with one primary action and the same rhythm. */
 
 .manage-page {
-  padding-top: var(--space-6);
+  width: min(92%, 780px);
+}
+
+.title-form > label {
+  margin-bottom: var(--space-2);
+}
+
+.manage-page #sharing-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.visitor-preview {
+  flex-shrink: 0;
+}
+
+.visitor-preview .icon {
+  transform: rotate(-45deg);
+}
+
+.form-page #visitor-preview-help {
+  margin-top: var(--space-3);
+}
+
+.branding-choice {
+  padding-block: var(--space-5);
+  border-block: 1px solid var(--line);
+}
+
+.share-warning {
+  padding: var(--space-3);
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border-radius: var(--radius-control);
 }
 
 /* The title wraps like a heading, so long titles stay readable. */
@@ -497,7 +537,7 @@ button:disabled {
   field-sizing: content;
   font-family: var(--font-display);
   font-size: var(--text-title);
-  font-weight: 500;
+  font-weight: var(--weight-heading);
   line-height: 1.25;
   letter-spacing: -.02em;
 }
@@ -544,6 +584,7 @@ button:disabled {
 
 .title-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -558,7 +599,8 @@ button:disabled {
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   color: var(--accent);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
   text-decoration: none;
 }
 
@@ -588,7 +630,7 @@ button:disabled {
 .manage-row > div > p {
   margin-top: var(--space-1);
   color: var(--muted);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
 }
 
 .sharing-state strong {
@@ -658,7 +700,12 @@ button:disabled {
 }
 
 .form-page.short-manage-page .short-address {
-  margin-bottom: var(--space-3);
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.short-manage-page .form-actions {
+  margin-top: var(--space-4);
 }
 
 .copy-button.is-done,
@@ -761,8 +808,39 @@ button:disabled {
 @media (max-width: 650px) {
   .form-page {
     width: auto;
-    margin: var(--space-4) var(--space-3) var(--space-7);
-    padding: var(--space-6) var(--space-5);
+    margin: var(--space-6) var(--space-4) var(--space-7);
+  }
+
+  .section-head {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .manage-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .manage-row > details[open] {
+    justify-self: stretch;
+  }
+
+  .more-fields > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .more-fields > summary span {
+    grid-column: 2;
+  }
+
+  .form-actions > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-2);
   }
 
   .form-page h1 {
@@ -803,12 +881,24 @@ button:disabled {
   }
 
   .title-actions {
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: var(--space-1);
     width: 100%;
   }
 
-  .title-actions .quiet-link:first-child {
-    margin-left: calc(-1 * var(--space-3));
+  .title-actions :is(.quiet-link, button) {
+    padding-inline: var(--space-2);
+    font-size: var(--text-label);
+  }
+
+  .stacked-form .form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+
+  .stacked-form .form-actions > a {
+    justify-self: center;
   }
 
   .form-actions > button:not(.text-button) {

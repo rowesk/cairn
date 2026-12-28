@@ -33,23 +33,32 @@ func TestPageScriptsAreCachedFiles(t *testing.T) {
 		t.Helper()
 		code, h, body := request(t, server, "GET", path, nil, "")
 		tags := scriptTag.FindAllString(string(body), -1)
-		want := regexp.MustCompile(`^<script src="/_ui/` + name + `\.[0-9a-f]{12}\.js">$`)
-		if code >= 500 || len(tags) != 1 || !want.MatchString(tags[0]) {
+		names := []string{name}
+		if name == "library" {
+			names = append(names, "palette")
+		}
+		if code >= 500 || len(tags) != len(names) {
 			t.Fatalf("%s: scripts %v", path, tags)
 		}
 		policy := h.Get("Content-Security-Policy")
 		if !strings.Contains(policy, "script-src 'self'") || strings.Contains(policy, "sha256-") || strings.Contains(policy, "unsafe-inline") || h.Get("X-Content-Type-Options") != "nosniff" {
 			t.Fatalf("%s: policy %q", path, policy)
 		}
-		src := tags[0][len(`<script src="`) : len(tags[0])-2]
-		status, sh, js := request(t, server, "GET", src, nil, "")
-		if status != 200 || sh.Get("Content-Type") != "text/javascript; charset=utf-8" || sh.Get("Cache-Control") != "public, max-age=31536000, immutable" || len(js) == 0 {
-			t.Fatalf("%s: script %s answered %d %v", path, src, status, sh)
+		for i, name := range names {
+			want := regexp.MustCompile(`^<script src="/_ui/` + name + `\.[0-9a-f]{12}\.js">$`)
+			if !want.MatchString(tags[i]) {
+				t.Fatalf("%s: scripts %v", path, tags)
+			}
+			src := tags[i][len(`<script src="`) : len(tags[i])-2]
+			status, sh, js := request(t, server, "GET", src, nil, "")
+			if status != 200 || sh.Get("Content-Type") != "text/javascript; charset=utf-8" || sh.Get("Cache-Control") != "public, max-age=31536000, immutable" || len(js) == 0 {
+				t.Fatalf("%s: script %s answered %d %v", path, src, status, sh)
+			}
+			if seen, ok := scripts[src]; ok && !bytes.Equal(seen, js) {
+				t.Fatalf("%s differs between listeners", src)
+			}
+			scripts[src] = js
 		}
-		if seen, ok := scripts[src]; ok && !bytes.Equal(seen, js) {
-			t.Fatalf("%s differs between listeners", src)
-		}
-		scripts[src] = js
 	}
 	for path, name := range map[string]string{"/": "library", "/settings": "settings", "/new": "editor", "/edit/shared": "editor", "/import": "forms", "/manage/shared": "forms", "/shared": "reader", "/no-such-page": "focus"} {
 		check(private, path, name)
@@ -57,8 +66,14 @@ func TestPageScriptsAreCachedFiles(t *testing.T) {
 	for path, name := range map[string]string{"/shared": "forms", "/no-such-page": "focus"} {
 		check(public, path, name)
 	}
-	// Every script starts with the focus script, so every page has its keyboard rings and dates.
+	// Every entry point includes the focus script exactly once.
 	for src, js := range scripts {
+		if strings.HasPrefix(src, "/_ui/palette.") {
+			if strings.Contains(string(js), "inputModality") {
+				t.Fatal("palette repeats the focus script")
+			}
+			continue
+		}
 		if !strings.Contains(string(js), "inputModality") || !strings.Contains(string(js), "cairnDate") {
 			t.Errorf("%s lacks the shared script", src)
 		}
@@ -81,10 +96,10 @@ func TestPageScriptsAreCachedFiles(t *testing.T) {
 	if !bytes.Equal(plain, scripts[src]) {
 		t.Fatal("compressed script differs")
 	}
-	// An empty library no longer carries its script in the page.
+	// Bound the empty state including the accessible command and link forms.
 	empty, _, closeEmpty := openThemed(t, t.TempDir())
 	defer closeEmpty()
-	if _, _, body := request(t, empty, "GET", "/", nil, ""); len(body) > 12000 {
+	if _, _, body := request(t, empty, "GET", "/", nil, ""); len(body) > 20*1024 {
 		t.Fatalf("empty library is %d bytes", len(body))
 	}
 }

@@ -9,19 +9,27 @@
 {{- define "main" -}}
 <div class="settings-heading">
 <h1>Settings</h1>
-<p>Your authors and their keys, how Cairn looks, and the defaults for new pages.</p>
+<nav class="settings-index" aria-label="Settings sections">
+<a href="#people">{{icon "key"}}Authors</a>
+<a href="#appearance">{{icon "settings"}}Appearance</a>
+{{if .PublicOrigin}}<a href="#homepage">{{icon "link"}}Homepage</a>{{end}}
+<a href="#keyboard">{{icon "keyboard"}}Keyboard</a>
+<a href="#writing">{{icon "pen"}}Writing &amp; links</a>
+<a href="#storage">{{icon "archive"}}Storage</a>
+<a href="#kindle">{{icon "kindle"}}Send to Kindle</a>
+</nav>
 </div>
 
+<div class="settings-content">
 <section class="settings-section" id="people" aria-labelledby="people-title">
 <div class="settings-intro" id="agents">
 <h2 id="people-title">Authors</h2>
-<p>Each agent publishes with its own key, under its own name. Its pages arrive private, and sharing and deleting stay with you.</p>
-<p>Photos sit beside bylines in your library and on shared pages.</p>
+<p>Each agent uses its own key to publish private pages. You control sharing and deletion. Author photos appear beside bylines in your library and on shared pages.</p>
 </div>
 <div class="settings-profiles">
 <form class="connect-agent" id="connect-agent" novalidate hidden data-owner="{{.OwnerName}}">
 <h3 id="connect-title">Connect an agent</h3>
-<p class="connect-help" id="connect-help">Name it the way its byline should read. Cairn makes its key straight away and shows you what to give it.</p>
+<p class="connect-help" id="connect-help">Use the name you want on the byline. Copy the key when you create it. Cairn only shows it once.</p>
 <div class="field">
 <label class="field-label" for="new-person-name">Agent name</label>
 <div class="field-row">
@@ -44,7 +52,7 @@
 <div class="person-main">
 <strong class="person-name">{{.Name}}</strong>
 {{- if and $own (not .KeyActive)}}
-<p class="key-status is-own"><span>You. The byline on pages you write and import; keys are for agents.</span></p>
+<p class="key-status is-own"><span>Your byline on pages you write and import. Only agents need keys.</span></p>
 {{- else}}
 <p class="key-status{{if .KeyActive}} is-active{{end}}"><span class="key-dot" aria-hidden="true"></span><span>{{if .KeyActive}}Key active<span class="key-sep" aria-hidden="true"> · </span><span class="key-when">created <time datetime="{{.KeyCreated}}" title="{{.KeyCreatedFull}}" data-local="relative-lower">{{.KeyCreatedLabel}}</time></span><span class="key-sep" aria-hidden="true"> · </span><span class="key-when">{{if .KeyUsed}}last used <time datetime="{{.KeyUsed}}" title="{{.KeyUsedFull}}" data-local="relative-lower">{{.KeyUsedLabel}}</time>{{else}}not used yet{{end}}</span>{{else}}No key{{end}}</span></p>
 {{- end}}
@@ -61,7 +69,7 @@
 </li>
 {{- end}}
 </ul>
-<p class="photo-support">Photos: WebP, AVIF, PNG, JPEG and other images your browser can open, up to 4 MB.</p>
+<p class="photo-support">Use WebP, AVIF, PNG, JPEG or another image your browser can open, up to 4 MB.</p>
 <p id="photo-feedback" class="photo-feedback" role="status"></p>
 </div>
 </section>
@@ -69,8 +77,7 @@
 <section class="settings-section" id="appearance" aria-labelledby="appearance-title">
 <div class="settings-intro">
 <h2 id="appearance-title">Appearance</h2>
-<p>One theme for your library, the pages you read and the pages you share. Choose one and it applies straight away.</p>
-<p>Pages written in Cairn take the theme’s colours. Pages in a design of their own keep it.</p>
+<p>Choose a theme for your library. Your reader and shared pages follow it unless you choose separate themes below. Pages with their own design keep it.</p>
 </div>
 <form class="appearance" method="post" id="theme-form" data-theme-form>
 <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="themes">
@@ -113,7 +120,7 @@
 <option value="{{.ID}}"{{if eq .ID $public}} selected{{end}}>{{.Name}}</option>
 {{- end}}
 </select>
-<p class="field-help" id="public-theme-help">What visitors see on a public link, password screen included. With System, each visitor’s own light or dark setting decides.</p>
+<p class="field-help" id="public-theme-help">Visitors see this theme on shared pages and password screens. System follows their device.</p>
 </div>
 </div>
 </details>
@@ -184,7 +191,7 @@
 <p class="field-error" id="link-length-error"{{if .Errors.link_length}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.link_length}}</span></p>
 <p class="field-help" id="link-length-help">How many letters and digits Cairn uses when it picks a link name for a new page, from 3 to 7. Existing links stay the same.</p>
 </div>
-<p class="settings-aside">{{icon "lock"}}New pages always start private.</p>
+<p class="settings-aside">{{icon "lock"}}New pages start private unless you choose to share them.</p>
 <div class="settings-save" data-without-script><button>Save defaults</button></div>
 </form>
 </section>
@@ -245,11 +252,12 @@
 </form>
 </section>
 
+</div>
 <datalist id="author-names">{{range .Profiles}}<option value="{{.Name}}">{{end}}</datalist>
 {{- end}}
 
 {{- /* A real library row and reader cover, drawn in one theme's tokens. */ -}}
-{{- define "theme-face"}}<span class="sample-face" data-preset="{{.}}"><span class="sample-cover"><span class="sample-brand">{{mark}}cairn</span><span class="sample-title">Where the heat goes</span><span class="sample-byline">Prepared by Claude</span></span><span class="sample-sheet"><span class="sample-row"><span class="sample-dot"></span><span class="sample-row-title">Three routers, one obvious pick</span></span><span class="sample-excerpt">Buy the Archer BE550. It covers the loft.</span></span></span>{{end}}
+{{- define "theme-face"}}<span class="sample-face" data-preset="{{.}}"><span class="sample-cover"><span class="sample-brand">{{template "traverse-mark"}}Cairn</span><span class="sample-title">Hill walks</span><span class="sample-byline">Prepared by Alex</span></span><span class="sample-sheet"><span class="sample-row"><span class="sample-dot"></span><span class="sample-row-title">Lake route</span></span><span class="sample-excerpt">At the jetty</span></span></span>{{end}}
 
 {{- define "after-main" -}}
 <input type="file" id="photo-picker" accept="image/*,.avif,.webp" hidden>

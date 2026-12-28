@@ -66,6 +66,13 @@
   if(event.source!==parent)return;
   const data=event.data;
   if(data?.type==='cairn:measure'){last=0;lastMarks='';lastLayout='';queue();}
+  else if(data?.type==='cairn:passage'&&Number.isSafeInteger(data.index)&&data.index>=0){
+   const target=document.querySelectorAll('p,li,td,th,pre,figcaption,dd,dt,h2,h3,h4,h5,h6')[data.index];
+   if(target){
+    go(target,'#');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{backgroundColor:'rgba(235,174,58,.38)'},{backgroundColor:'transparent'}],{duration:1300});
+   }
+  }
   else if(data?.type==='cairn:go'&&typeof data.id==='string'){const target=find(data.id);if(target)go(target,'#'+encodeURIComponent(data.id));}
   // {type:'cairn:viewport',top,height}: top is how far the report's top sits above the visible area, in report pixels.
   else if(data?.type==='cairn:viewport'&&number(data.top)&&number(data.height)){view={top:data.top,height:data.height};pin();}

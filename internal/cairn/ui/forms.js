@@ -115,13 +115,32 @@
  // reload, and is removed as soon as the page reads it.
  const sharing = document.getElementById('sharing-form');
  if (sharing) {
+  const brand = sharing.querySelector('#hide-branding');
+  const preview = document.querySelector('.visitor-preview');
+  if (brand && preview) {
+   const syncPreview = () => {
+    const target = new URL(preview.href);
+    target.searchParams.set('hide_branding', brand.checked ? '1' : '0');
+    preview.href = target.href;
+   };
+   brand.addEventListener('change', syncPreview);
+   window.addEventListener('pageshow', syncPreview);
+   syncPreview();
+  }
   const key = 'cairn.share-password:' + sharing.dataset.page;
   const password = sharing.querySelector('#share-password'), passwordSetting = document.getElementById('password-setting');
   const name = sharing.querySelector('#link-name'), visibility = sharing.querySelector('#share-visibility');
+  const imageVisibility = sharing.querySelector('#image-visibility');
+  const protectedImage = sharing.querySelector('#image-protected');
+  const warning = sharing.querySelector('#share-warning');
   const copy = sharing.querySelector('.copy-button'), both = document.getElementById('copy-both');
   const update = () => {
    const addressChanged = name.value.trim() !== sharing.dataset.savedName;
    passwordSetting.hidden = visibility.value !== 'protected' && password.getAttribute('aria-invalid') !== 'true' && !password.disabled;
+   const protect = visibility.value === 'protected';
+   imageVisibility.hidden = protect;
+   protectedImage.hidden = !protect;
+   warning.hidden = sharing.dataset.protected !== 'true' || protect;
    if (copy) copy.disabled = addressChanged;
    if (both) both.disabled = addressChanged || !!password.value || visibility.value !== 'protected';
   };

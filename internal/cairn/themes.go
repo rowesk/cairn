@@ -17,8 +17,8 @@ type themePreset struct {
 // its own: it shows Cairn or Dark, following the device's setting.
 var themePresets = []themePreset{
 	{"system", "System", "Cairn by day and Dark by night, following each device’s setting. Visitors get their own."},
-	{"cairn", "Cairn", "Blue-grey paper and the navy Blue Hour cover."},
-	{"dark", "Dark", "The same blues on deep slate, for reading at night."},
+	{"cairn", "Cairn", "Warm paper, pine green type and a mountain skyline."},
+	{"dark", "Dark", "Pale type on deep green for reading at night."},
 	{"minimal", "Minimal", "Black on white, thin rules and the device’s own fonts."},
 	{"futuristic", "Futuristic", "Midnight indigo, violet links and squarer corners."},
 }
@@ -98,7 +98,7 @@ func colorScheme(theme string) string {
 type themeColorTag struct{ Media, Color string }
 
 func themeColors(theme string) []themeColorTag {
-	colours := map[string]string{"cairn": "#eef2f5", "dark": "#111b22", "minimal": "#ffffff", "futuristic": "#1a1b26"}
+	colours := map[string]string{"cairn": "#fbfbf6", "dark": "#0e2425", "minimal": "#ffffff", "futuristic": "#1a1b26"}
 	if theme == "system" {
 		return []themeColorTag{{"(prefers-color-scheme: light)", colours["cairn"]}, {"(prefers-color-scheme: dark)", colours["dark"]}}
 	}

@@ -49,6 +49,7 @@ type Config struct {
 const APIVersion = "1.1"
 
 type Server struct {
+	thumbnails  thumbnailCache
 	shareKey    []byte
 	clickWrites sync.WaitGroup
 	// unlocks slows password guessing on shared pages (password.go).
@@ -327,6 +328,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		s.settings(w, r)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/manage/") && strings.HasSuffix(r.URL.Path, "/visitor-preview") {
+		s.visitorPreview(w, r)
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/manage/") {
 		s.manage(w, r)
 		return
@@ -452,7 +457,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			s.notFound(w, r)
 			return
 		}
-		if opensPage(r, true) {
+		if opensPage(r, true) && r.URL.Query().Get("visitor-preview") != "1" {
 			s.markOpened(p.ID)
 		}
 		_, _ = w.Write([]byte(reportDocument(reportSchemeOf(r).apply(string(data)))))

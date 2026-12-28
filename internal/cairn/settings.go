@@ -552,7 +552,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 	d.Storage = s.measureStorage(r.Context())
 	d.OwnerName = prefs.Author
 	privateFormHeaders(w)
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: blob:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: blob: 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.WriteHeader(status)
 	_ = settingsView.Execute(w, d)
 }

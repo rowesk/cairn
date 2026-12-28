@@ -26,9 +26,12 @@ var styleFiles embed.FS
 //go:embed ui/fonts/*.woff2
 var fontFiles embed.FS
 
+//go:embed ui/palette.js
+var paletteJS string
+
 // stylesheetOrder is the cascade order of ui/*.css. Later files win ties, so
 // themes and focus come last. Add a new surface file before "themes".
-var stylesheetOrder = []string{"tokens", "base", "shell", "forms", "library", "editor", "settings", "reader", "files", "feedback", "themes", "focus"}
+var stylesheetOrder = []string{"tokens", "base", "shell", "forms", "library", "palette", "editor", "settings", "reader", "files", "feedback", "themes", "focus"}
 
 // uiAsset is one immutable file under /_ui/.
 type uiAsset struct {
@@ -40,15 +43,23 @@ var (
 	uiAssets      = map[string]*uiAsset{}
 	stylesheetURL string
 	fontURL       = map[string]string{}
-	// scriptURL maps a page script's name to its published address. Every
-	// page script starts with the focus script.
+	// scriptURL maps each script's name to its published address.
 	scriptURL = map[string]string{}
 )
 
-// pageScripts are the scripts pages load from /_ui/. Each is one file, so a
-// page makes one script request, and the browser keeps it for a year.
+// Each page's main script includes the shared focus script. The library
+// loads the command palette afterwards without running focus a second time.
 func pageScripts() map[string]string {
-	return map[string]string{"focus": focusJS, "library": libraryJS, "forms": formsJS, "settings": settingsJS, "editor": editorJS, "reader": readerJS, "home": focusJS + "\n" + planckJS + "\n" + stonesJS}
+	return map[string]string{
+		"focus":    focusJS,
+		"library":  libraryJS,
+		"palette":  paletteJS,
+		"forms":    formsJS,
+		"settings": settingsJS,
+		"editor":   editorJS,
+		"reader":   readerJS,
+		"home":     focusJS + "\n" + planckJS + "\n" + stonesJS,
+	}
 }
 
 func init() {
@@ -81,7 +92,7 @@ func init() {
 		base := path.Base(file)
 		published := hashedName(base, data)
 		uiAssets[published] = &uiAsset{body: data, contentType: "font/woff2"}
-		fontURL[strings.TrimSuffix(strings.TrimPrefix(base, "dm-sans-"), ".woff2")] = "/_ui/" + published
+		fontURL[strings.TrimSuffix(base, ".woff2")] = "/_ui/" + published
 		// tokens.css names fonts by their source file; publish the hashed name.
 		stylesheet = strings.ReplaceAll(stylesheet, "url("+base+")", "url("+published+")")
 		homeStyle = strings.ReplaceAll(homeStyle, "url("+base+")", "url("+published+")")
@@ -123,13 +134,16 @@ func gzipBytes(data []byte, level int) []byte {
 	return out.Bytes()
 }
 
-// fontPreloads lists the font files every page draws its first text with.
-// Minimal uses Arial and loads no web font at all.
+// Preload just the faces used by the shell. Prose loads on demand.
 func fontPreloads(theme string) []string {
-	if theme == "minimal" {
+	switch theme {
+	case "minimal":
 		return nil
+	case "futuristic":
+		return []string{fontURL["dm-sans-400"], fontURL["dm-sans-500"]}
+	default:
+		return []string{fontURL["hanken-grotesk"], fontURL["bricolage-grotesque"]}
 	}
-	return []string{fontURL["400"], fontURL["500"]}
 }
 
 // serveUI answers /_ui/ on both listeners. Only published names exist.

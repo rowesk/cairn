@@ -1,6 +1,6 @@
 /*
  * Shell: the one top bar every owner page shares. The brand on the left,
- * then the page's place (the library's collections, or a way back), and
+ * then the library commands or a way back to the library, and
  * Settings on the right. The visitor variant, used by the password form
  * and visitors' error pages, shows the brand and nothing private.
  */
@@ -9,8 +9,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  min-height: 64px;
-  padding: var(--space-3) var(--gutter);
+  min-height: 72px;
+  padding: var(--space-3) max(var(--gutter), (100% - 1120px) / 2);
   border-bottom: 1px solid var(--line);
 }
 
@@ -21,8 +21,8 @@
   gap: var(--space-2);
   color: var(--ink);
   font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 600;
+  font-size: var(--text-brand);
+  font-weight: var(--weight-brand);
   line-height: 1;
   letter-spacing: -.035em;
   text-decoration: none;
@@ -40,7 +40,8 @@
   padding: 0 var(--space-3) 0 var(--space-2);
   border-radius: var(--radius-control);
   color: var(--muted);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
   text-decoration: none;
 }
 
@@ -56,7 +57,6 @@
 }
 
 .back-link:hover,
-.topnav a:hover,
 .topbar-settings:hover {
   background: var(--control-bg);
   color: var(--ink);
@@ -73,7 +73,8 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   color: var(--muted);
-  font-size: var(--text-label);
+  font-size: var(--text-body);
+  font-weight: var(--weight-button);
   text-decoration: none;
 }
 
@@ -83,37 +84,6 @@
 }
 
 .topbar-settings[aria-current=page] {
-  background: var(--selected-bg);
-  color: var(--selected-ink);
-}
-
-/* Library collections */
-
-.topnav {
-  display: flex;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.topnav a {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: max(var(--control-height-sm), var(--target));
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  font-size: var(--text-label);
-  text-decoration: none;
-}
-
-.topnav a .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.topnav a[aria-current=page] {
   background: var(--selected-bg);
   color: var(--selected-ink);
 }
@@ -130,48 +100,23 @@
     padding: var(--space-1) var(--space-4);
   }
 
-  /* Phones keep the bar to one row: Settings shrinks to its icon and,
-     beside the collections, the brand to its mark. Both keep their words
-     for screen readers. */
+  .brand {
+    font-size: var(--text-title);
+  }
+
+  /* Keep the Settings link's name available to screen readers. */
   .topbar-settings {
     justify-content: center;
     min-width: var(--target);
     padding: 0 var(--space-2);
   }
 
-  .topbar-settings-label,
-  .topbar:has(.topnav) .brand-word {
+  .topbar-settings-label {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
-  }
-
-  .topbar:has(.topnav) .brand {
-    justify-content: center;
-    min-width: var(--target);
-  }
-
-  .topnav {
-    gap: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .topnav a {
-    padding: 0 var(--space-2);
-  }
-
-  .topnav a .icon {
-    display: none;
-  }
-}
-
-/* Three collections and their counts need every pixel at 320px. */
-@media (max-width: 360px) {
-  .topnav .count {
-    display: none;
   }
 }

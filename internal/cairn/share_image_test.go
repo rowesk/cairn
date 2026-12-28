@@ -47,6 +47,17 @@ func TestAgentShareImage(t *testing.T) {
 		}
 		return string(body)
 	}
+	const thumbnail = "/_library/thumbnail/report"
+	get(thumbnail, 404)
+	_, _, library := request(t, private, "GET", "/", nil, "")
+	if !bytes.Contains(library, []byte(thumbnail)) {
+		t.Error("library did not use the supplied cover")
+	}
+	code, head, reduced := request(t, private, "GET", thumbnail, nil, "")
+	size, err := png.DecodeConfig(bytes.NewReader(reduced))
+	if code != 200 || head.Get("Content-Type") != "image/png" || head.Get("Cache-Control") != "no-store" || err != nil || size.Width != 128 || size.Height != 128 {
+		t.Fatal("private thumbnail", code, err)
+	}
 	body := get("/report", 200)
 	checkNoBrand(t, body)
 	m := regexp.MustCompile(`property="og:image" content="https://reports.example.com(/_preview/report/[a-f0-9]{32}[.]png)"`).FindStringSubmatch(body)

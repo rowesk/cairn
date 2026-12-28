@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestTideLibraryKeepsDirectLinksAndSandbox(t *testing.T) {
+func TestTraverseLibraryKeepsDirectLinksAndSandbox(t *testing.T) {
 	srv, close := start(t, t.TempDir())
 	defer close()
 	in := page(`A report <script>alert(1)</script>`)
@@ -31,7 +31,7 @@ func TestTideLibraryKeepsDirectLinksAndSandbox(t *testing.T) {
 		t.Fatal("preview sandbox changed")
 	}
 	_, _, body = request(t, srv, "GET", "/report", nil, "")
-	if strings.Contains(string(body), "<dialog") || !strings.Contains(string(body), `src="/_content/report?scheme=auto"`) {
+	if !strings.Contains(string(body), `class="reading-shell`) || regexp.MustCompile(`<dialog[^>]* open[ >]`).Match(body) || !strings.Contains(string(body), `src="/_content/report?scheme=auto"`) {
 		t.Fatal("direct link must be a full reading page")
 	}
 	_, _, body = request(t, srv, "GET", "/?shared=1", nil, "")

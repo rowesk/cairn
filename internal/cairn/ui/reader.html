@@ -66,12 +66,23 @@
 {{- end}}
 {{- end}}
 
+{{- /* Only the server's matched library view supplies a passage. */ -}}
+{{- define "reader-match"}}
+{{- if and .From .Snippet}}
+<div class="reader-match">
+<a href="{{.BackHref}}">{{icon "back"}}Search results</a>
+<p><span>{{.Where}}</span> {{.Snippet}}</p>
+{{with .Passage}}<button class="text-button" type="button" data-passage="{{.}}" hidden>Jump to passage {{icon "arrow"}}</button>{{end}}
+</div>
+{{- end}}
+{{- end}}
+
 {{- /* The owner's toolbar, the same on the cover and the slim strip: the
    page's status, Copy link, and everything else in one More menu, as in
    the bar. */ -}}
 {{- define "owner-nav"}}
 <div class="reading-nav reader-grid">
-<a class="brand" href="/">{{mark}}cairn</a>
+<a class="brand" href="/">{{template "traverse-mark"}}<span class="brand-word">Cairn</span></a>
 <div class="reading-actions">
 <p class="access-status">{{template "access" .}}</p>
 <button type="button" class="nav-button copy-link wide-action" data-copy-link hidden>{{template "copy-label"}}</button>{{if .DirectLink}}<button type="button" class="nav-button copy-link wide-action" data-copy-link="{{.DirectLink}}" hidden>{{template "direct-copy-label"}}</button>{{end}}
@@ -86,7 +97,7 @@
 <head>
 {{- template "head" .}}
 </head>
-<body class="reading-shell{{if .Contents}} has-contents{{end}}{{if .Rail}} rail-layout{{end}}{{if .Owner}} is-owner{{else}} is-public{{end}}{{if .Custom}} is-custom{{end}}{{if .Shared}} is-shared{{end}}{{if .Protected}} is-protected{{end}}{{if .FixedReport}} report-fixed{{end}}" data-link="{{.Link}}"{{with .ReportLimit}} data-report-limit="{{.}}"{{end}}>
+<body class="reading-shell{{if .Contents}} has-contents{{end}}{{if .Rail}} rail-layout{{end}}{{if .Owner}} is-owner{{else}} is-public{{end}}{{if .Custom}} is-custom{{end}}{{if .Shared}} is-shared{{end}}{{if .Protected}} is-protected{{end}}{{if .FixedReport}} report-fixed{{end}}" {{if .PreviewOnly}}data-visitor-preview{{end}} data-link="{{.Link}}"{{with .ReportLimit}} data-report-limit="{{.}}"{{end}}>
 {{template "skip-link"}}
 {{- if and .Owner (not .Custom)}}
 <header class="reader-cover blue-hour{{if .OwnTitle}} has-own-title{{end}}" id="cover">
@@ -97,10 +108,11 @@
 {{- if .Request}}
 <section class="report-request" aria-labelledby="request-label">
 <h2 class="request-label" id="request-label">{{template "request-label" .}}</h2>
-<p class="request-text" id="report-request-text">{{.Request}}</p>
+<p class="request-text" id="report-request-text">{{if .MatchedRequest}}{{.MatchedRequest}}{{else}}{{.Request}}{{end}}</p>
 <button type="button" class="request-toggle" aria-expanded="false" aria-controls="report-request-text" hidden>Show full request</button>
 </section>
 {{- end}}
+{{- template "reader-match" .}}
 {{- template "contents-fallback" .}}
 </div>
 </header>
@@ -114,6 +126,7 @@
 {{- if .Request}}
 <noscript><section class="report-request" aria-labelledby="request-label"><h2 class="request-label" id="request-label">{{template "request-label" .}}</h2><p class="request-text">{{.Request}}</p></section></noscript>
 {{- end}}
+{{- template "reader-match" .}}
 {{- template "contents-fallback" .}}
 </div>
 </header>
@@ -132,7 +145,7 @@
 <div class="compact-reader" aria-hidden="true">
 <div class="compact-inner reader-grid">
 {{- if .Owner}}
-<a class="brand" href="/" tabindex="-1" aria-label="Back to library" title="Back to library">{{mark}}<span>cairn</span></a>
+<a class="brand" href="/" tabindex="-1" aria-label="Back to library" title="Back to library">{{template "traverse-mark"}}<span>Cairn</span></a>
 {{- end}}
 <button type="button" class="compact-title" tabindex="-1" aria-expanded="false" aria-controls="reader-details" aria-describedby="compact-title-hint">
 <span class="compact-page">{{.Title}}</span><span class="compact-section"></span>{{icon "chevron" -}}
@@ -158,6 +171,8 @@
 {{- if .Contents}}
 <button type="button" class="menu-contents" aria-controls="reader-contents" hidden>{{icon "list"}}Contents</button>
 {{- end}}
+<button type="button" data-open-queue aria-controls="reader-queue" aria-expanded="false" aria-haspopup="dialog" hidden>
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M6 8h.1M6 12h.1M6 16h.1"/></svg>Reading queue</button>
 {{- if .Editable}}
 <a class="menu-edit" href="/edit/{{.Slug}}">{{icon "edit"}}Edit page</a>
 {{- end}}
@@ -174,6 +189,17 @@
 <a class="menu-manage" href="/manage/{{.Slug}}">{{icon "arrow"}}Manage page</a>
 <button type="button" class="menu-shortcuts" hidden>{{icon "keyboard"}}Keyboard shortcuts</button>
 </div>
+<dialog class="reader-queue" id="reader-queue" data-csrf="{{.CSRF}}" aria-labelledby="queue-title" data-slug="{{.Slug}}" data-from="{{.From}}">
+<div class="queue-head">
+<h2 id="queue-title">Reading queue</h2>
+<button type="button" class="close" aria-label="Close reading queue">{{icon "close"}}</button>
+</div>
+<label class="queue-search">{{icon "search"}}<input type="search" placeholder="Search library" aria-label="Search library" autocomplete="off" maxlength="300" aria-controls="queue-items"></label>
+<p class="queue-status" role="status"></p>
+<button type="button" class="queue-retry quiet" hidden>Try again</button>
+<nav id="queue-items" aria-label="Pages, files and links"></nav>
+<a class="queue-library" href="{{.BackHref}}">{{icon "back"}}Back to {{if .Archived}}archive{{else}}library{{end}}</a>
+</dialog>
 {{- end}}
 <div class="reader-scrim" hidden></div>
 <section class="reader-details" id="reader-details" aria-label="Page details" tabindex="-1" hidden>
@@ -199,7 +225,7 @@
 {{else if eq .Preview "pdf"}}<iframe class="file-preview file-preview-document" src="{{.DirectPath}}" title="{{.Title}}"></iframe>
 {{else if eq .Preview "video"}}<video class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></video>
 {{else if eq .Preview "audio"}}<audio class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></audio>{{end}}
-<div class="file-card">{{fileIcon .FileName}}<div class="file-details"><p class="file-name">{{.FileName}}</p><p class="file-facts">{{fileType .FileName}} · {{fileSize .FileSize}}</p></div><a class="button file-download" href="/{{.Slug}}?download=1" download>{{icon "download"}}<span>Download</span></a></div>{{else}}<iframe class="report-frame" title="{{.Title}}" name="report" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.FrameSrc}}"></iframe>{{end}}
+<div class="file-card">{{fileIcon .FileName}}<div class="file-details"><p class="file-name">{{.FileName}}</p><p class="file-facts">{{fileType .FileName}} · {{fileSize .FileSize}}</p></div><a class="button file-download" href="/{{.Slug}}?download=1" download>{{icon "download"}}<span>Download</span></a></div>{{else}}<iframe referrerpolicy="no-referrer" class="report-frame" title="{{.Title}}" name="report" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.FrameSrc}}"></iframe>{{end}}
 </main>
 {{- if .Owner}}
 <footer class="reader-end">
@@ -233,7 +259,7 @@
 </footer>
 {{- else}}
 <footer class="reader-end is-public">
-<p class="shared-with">{{mark}}Shared with Cairn</p>
+<p class="shared-with">{{template "traverse-mark"}}Shared with Cairn</p>
 </footer>
 {{- end}}
 {{- /* The same sheet, words and keys style as the library's. */}}

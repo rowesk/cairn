@@ -29,9 +29,10 @@
  const read = () => { try { return JSON.parse(store.getItem(key) || 'null'); } catch { return null; } };
  const access = () => document.querySelector('[name=access]:checked')?.value || 'private';
  const shareVersion = form.elements.share_version?.value;
+ const sample = form.dataset.draftKey === 'sample';
  const saved = {title: title.defaultValue, markdown: body.defaultValue};
  let sent = false, restored = false;
- const unchanged = () => editing ? title.value === saved.title && body.value === saved.markdown && (images.value === '' || images.value === '{}') : !title.value.trim() && !body.value.trim();
+ const unchanged = () => editing || sample ? title.value === saved.title && body.value === saved.markdown && (images.value === '' || images.value === '{}') : !title.value.trim() && !body.value.trim();
  const write = () => {
   if (sent) return;
   if (unchanged()) { try { store.removeItem(key); } catch {} return; }
@@ -42,7 +43,7 @@
   }
  };
  const draft = read();
- const differs = draft && (draft.title || draft.markdown) && (editing ? draft.title !== title.value || draft.markdown !== body.value : !title.value && !body.value);
+ const differs = draft && (draft.title || draft.markdown) && (editing || sample ? draft.title !== title.value || draft.markdown !== body.value : !title.value && !body.value);
  const errorsShown = form.querySelector('[aria-invalid="true"]');
  if (differs && !errorsShown) {
   title.value = draft.title || ''; body.value = draft.markdown || '';
@@ -58,7 +59,7 @@
   if (draft.imagesDropped) text += ' Pasted images were too large to keep, so paste them again.';
   if (editing && draft.base && draft.base !== base) text += ' The page has changed since, so check it before you save.';
   // The note is the page's own toast, in the toast region like every other.
-  const discard = () => { try { store.removeItem(key); } catch {} sent = true; location.replace(location.pathname); };
+  const discard = () => { try { store.removeItem(key); } catch {} sent = true; location.replace(form.action); };
   const note = cairnToast({kind: 'info', text, actions: [{label: 'Discard draft', onClick: discard}]});
   if (note) note.id = 'draft-note';
   restored = true;
@@ -88,7 +89,7 @@
   area.style.height = area.scrollHeight + 2 + 'px';
  };
  const fitAll = () => { fit(title); fit(body); form.dispatchEvent(new Event('cairn:fitted')); };
- let dirty = false, mode = 'write';
+ let dirty = false, mode = 'write', refresh = 0;
  if (keysOff()) document.querySelectorAll('#editor-form [aria-keyshortcuts]').forEach(el => el.removeAttribute('aria-keyshortcuts'));
 
  // The title wraps but stays one line of text: Enter moves to the writing.
@@ -108,6 +109,7 @@
  const bandTitle = () => { document.querySelector('#preview-title').textContent = title.value.trim() || 'Untitled page'; };
  const setMode = (next, remember) => {
   if (next === 'split' && !wide.matches) next = 'preview';
+  clearTimeout(refresh);
   mode = next;
   form.dataset.mode = next;
   writeButton.setAttribute('aria-pressed', String(next === 'write'));
@@ -138,10 +140,9 @@
   } else dirty = false;
  });
  // Side by side, the preview and its title follow the writing.
- let refresh = 0;
  form.addEventListener('input', event => {
   dirty = true;
-  if (mode === 'split' && event.target !== document.querySelector('#page-slug')) {
+  if (mode === 'split' && (event.target === title || event.target === body)) {
    if (event.target === title) bandTitle();
    clearTimeout(refresh);
    refresh = setTimeout(preview, 700);
@@ -197,6 +198,7 @@
   problems.forEach(([name, message]) => show(name, message));
   const [first] = problems[0];
   if (first === 'slug') panel.showPopover();
+  else if (form.dataset.mode === 'preview') document.querySelector('#write-button').click();
   document.documentElement.dataset.inputModality = 'keyboard';
   fields[first].focus();
  }, true);
@@ -207,7 +209,7 @@
  let images = JSON.parse(field.value || '{}'), pending = 0;
  const form = document.querySelector('#editor-form'), panel = document.querySelector('#sharing-panel'), trigger = document.querySelector('#access-trigger');
  const slug = document.querySelector('#page-slug'), addressField = document.querySelector('#address-field'), full = document.querySelector('#address-full');
- const editing = 'page' in panel.dataset, page = panel.dataset.page || '', host = 'http://' + panel.dataset.host + '/';
+ const editing = 'page' in panel.dataset, page = panel.dataset.page || '', host = location.origin + '/';
  const publicBase = panel.dataset.publicBase ? panel.dataset.publicBase.replace(/\/$/, '') + '/' : '';
  const choices = [...document.querySelectorAll('[name=access]')];
  const linkRule = 'Use letters, numbers, dashes or underscores, starting with a letter or number, up to 64 characters.';
@@ -262,13 +264,14 @@
   const protect = access() === 'protected';
   document.querySelector('#editor-password-field').hidden = !protect && password.getAttribute('aria-invalid') !== 'true';
   password.disabled = !protect;
-  document.querySelector('#save-access').textContent = 'Markdown · ' + (protect ? 'Shared with a password' : on ? 'Shared' : 'Private') + (editing ? '' : ' when saved');
-  document.querySelector('#access-label').textContent = on ? 'Shared' : 'Private';
+  document.querySelector('#save-access').textContent = 'Markdown · ' + (protect ? 'Shared with a password' : on ? 'Shared' : 'Private') + ' when saved';
+  document.querySelector('#access-label').textContent = protect ? 'Password' : on ? 'Shared' : 'Private';
   if (!editing) document.querySelector('#save-rest').textContent = on ? ' & share' : ' page';
   document.querySelector('#address-origin').textContent = (on && publicBase ? new URL(publicBase).host : panel.dataset.host) + '/';
   trigger.classList.toggle('is-public', on);
   document.querySelector('#access-private-icon').hidden = on;
-  document.querySelector('#access-public-icon').hidden = !on;
+  document.querySelector('#access-public-icon').hidden = !on || protect;
+  document.querySelector('#access-protected-icon').hidden = !protect;
   if (editing) addressField.hidden = !on;
   describe();
   // Save and the access button change width with the words; keep the panel on its button.

@@ -1,0 +1,62 @@
+{{- define "palette" -}}
+<dialog id="searchDialog" aria-label="Search or run a command">
+<div id="finder">
+  <div class="palette-entry">
+    <button type="button" id="upLevel" aria-label="Back to commands" hidden>{{icon "back"}}</button>
+    {{icon "search"}}
+    <input id="query" type="search" autofocus autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" role="combobox" aria-autocomplete="list" aria-controls="palette-results" aria-expanded="true" aria-label="Search library and commands" placeholder="Search or run a command">
+    <button type="button" data-palette-close aria-label="Close search">{{icon "close"}}</button>
+  </div>
+  <div id="palette-results" role="listbox" aria-label="Results"></div>
+  <p id="palette-status" role="status"></p>
+  <footer aria-hidden="true">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> Move</span>
+    <span><kbd>↵</kbd> Choose</span>
+    <span id="expandHint"><kbd>→</kbd> Open</span>
+    <span><kbd>Esc</kbd> <span id="escapeHint">Close</span></span>
+  </footer>
+</div>
+<form id="addLink" method="post" action="/new-link" hidden novalidate autocomplete="off">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="palette-entry">
+    <button type="button" id="backFromLink" aria-label="Back to commands">{{icon "back"}}</button>
+    <h2>Add link</h2>
+    <button type="button" data-palette-close aria-label="Close palette">{{icon "close"}}</button>
+  </div>
+  <div class="palette-fields">
+    <label for="target">Destination URL</label>
+    <input id="target" name="url" type="url" required maxlength="2048" autocapitalize="none" spellcheck="false" placeholder="https://example.com/article" data-missing="Enter a destination URL." data-mismatch="Enter a full http:// or https:// address.">
+    <p id="target-error" role="alert" hidden></p>
+    <label for="slug">Link name <small>Optional</small></label>
+    <input id="slug" name="slug" maxlength="64" autocapitalize="none" spellcheck="false" placeholder="Automatic">
+    <p id="slug-error" role="alert" hidden></p>
+    {{if .CanShare}}
+    <fieldset>
+      <legend>Sharing</legend>
+      <div class="palette-modes">
+        <label><input type="radio" name="action" value="private" checked>{{icon "lock"}}Private</label>
+        <label><input type="radio" name="action" value="share">{{template "library-share"}}Shared</label>
+      </div>
+    </fieldset>
+    {{else}}<input type="hidden" name="action" value="private">{{end}}
+    <p id="scopeNote" role="status">Only you can open this link in your library.</p>
+    <p id="linkError" role="alert"></p>
+  </div>
+  <div class="palette-submit"><button id="saveLink" type="submit">Save privately</button></div>
+</form>
+<template id="palette-icons">
+  <span data-glyph="new">{{icon "plus"}}</span>
+  <span data-glyph="search">{{icon "search"}}</span>
+  <span data-glyph="starred">{{template "library-star"}}</span>
+  <span data-glyph="shared">{{template "library-share"}}</span>
+  <span data-glyph="archive">{{icon "archive"}}</span>
+  <span data-glyph="import">{{icon "upload"}}</span>
+  <span data-glyph="settings">{{icon "settings"}}</span>
+  <span data-glyph="filter">{{icon "filter"}}</span>
+  <span data-glyph="commands"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6ZM4 14h6v6H4zM14 14h6v6h-6Z"/></svg></span>
+  <span data-glyph="recent"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/></svg></span>
+  <span data-glyph="next"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+  {{range .Tabs}}<span data-glyph="{{.Name}}">{{template "library-type" .Name}}</span>{{end}}
+</template>
+</dialog>
+{{- end}}

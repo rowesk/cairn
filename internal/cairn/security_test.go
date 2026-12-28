@@ -202,11 +202,11 @@ func TestNoticeParametersCarryNoChosenText(t *testing.T) {
 	a.publish(t, "POST", "/api/pages", fxPage("real", "Real page", "Request", "Body."))
 	for _, page := range []string{"../settings", "real/../../settings", "nothing-here", "settings", "%2e%2e"} {
 		_, body := a.get(t, "/?kindle=failed&page="+url.QueryEscape(page))
-		if strings.Contains(body, `action="/manage/`) || !strings.Contains(body, "couldn’t send this page") {
+		if strings.Contains(body, `<form method="post" action="/manage/`) || strings.Contains(body, ">Try again</button>") || !strings.Contains(body, "couldn’t send this page") {
 			t.Errorf("page=%q built a form: %s", page, regexp.MustCompile(`<form[^>]*action="/manage/[^"]*"`).FindString(body))
 		}
 	}
-	if _, body := a.get(t, "/?kindle=failed&page=real"); !strings.Contains(body, `action="/manage/real"`) {
+	if _, body := a.get(t, "/?kindle=failed&page=real"); !strings.Contains(body, `<form method="post" action="/manage/real"`) || !strings.Contains(body, ">Try again</button>") {
 		t.Error("a real page lost its Try again form")
 	}
 	if _, body := a.get(t, "/?done=archived&page=..%2Fsettings"); strings.Contains(body, ">Undo</button>") {

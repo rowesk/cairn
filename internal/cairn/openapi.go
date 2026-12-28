@@ -261,7 +261,7 @@ func openAPIDocument() map[string]any {
 				"Authenticate with Authorization: Bearer and an agent key from Settings, Authors. " +
 				"An agent key signs pages with its own byline, and through this API lists, reads and changes only those pages; another author's page answers 404 like a missing one. " +
 				"A key is a byline, not a lock: software that can reach the library's address can do anything the owner can. " +
-				"The installation token reaches every page and must send agent. Only the owner deletes pages or changes existing sharing: " +
+				"The installation token reaches every page and requires agent for pages and files. Short links use the owner's default author with that credential. Only the owner deletes pages or changes existing sharing: " +
 				"DELETE answers 405 method_not_allowed, so archive with PATCH instead. Browsers cannot use the API. " +
 				"Every response is JSON. Failures share one shape: code, message, field, retryable and errors.",
 		},

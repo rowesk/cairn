@@ -63,7 +63,7 @@ func TestAPIIndexMirrorsCanonicalContract(t *testing.T) {
 	for _, e := range index.Endpoints {
 		paths[e.Method+" "+e.Path] = true
 	}
-	for _, want := range []string{"GET /api", "GET /api/openapi.json", "POST /api/pages", "GET /api/pages", "GET /api/pages/{slug}", "PUT /api/pages/{slug}", "PATCH /api/pages/{slug}", "GET /healthz"} {
+	for _, want := range []string{"GET /api", "GET /api/openapi.json", "POST /api/files", "PUT /api/files/{slug}", "POST /api/links", "POST /api/pages", "GET /api/pages", "GET /api/pages/{slug}", "PUT /api/pages/{slug}", "PATCH /api/pages/{slug}", "GET /healthz"} {
 		if !paths[want] {
 			t.Errorf("index missing %s: %+v", want, index.Endpoints)
 		}
@@ -482,5 +482,48 @@ func TestPublicListener404sAllNewRoutes(t *testing.T) {
 	}
 	if status, _, body := request(t, public, "GET", "/healthz", nil, ""); status != 200 || strings.TrimSpace(string(body)) != `{"status":"ok"}` {
 		t.Errorf("public health: %d %s", status, body)
+	}
+}
+
+func TestRepositorySkillMatchesAgentWorkflows(t *testing.T) {
+	setup, err := os.ReadFile("ui/agent-setup.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	skill, err := os.ReadFile("../../skills/cairn/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, workflow, ok := strings.Cut(string(setup), "## Publish\n")
+	if !ok || !strings.HasSuffix(string(skill), "## Publish\n"+workflow) {
+		t.Fatal("keep the skill and Settings workflows identical from Publish onwards")
+	}
+	for _, guide := range []string{string(setup), string(skill)} {
+		for _, want := range []string{"GET /api/openapi.json", "GET /api/pages?limit=1", "POST /api/files", "PUT /api/files/{slug}", "POST /api/links", "512 MiB", "share_enabled", "public_url", "MCP is a proposal", "stars", "commands", "Files and links lack replay protection"} {
+			if !strings.Contains(guide, want) {
+				t.Errorf("agent guide missing %q", want)
+			}
+		}
+	}
+}
+
+func TestAgentSetupExamplePublishesPrivately(t *testing.T) {
+	setup, err := os.ReadFile("ui/agent-setup.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, found := strings.Cut(string(setup), "```json\n")
+	example, _, closed := strings.Cut(rest, "\n```")
+	var input map[string]any
+	if !found || !closed || json.Unmarshal([]byte(example), &input) != nil {
+		t.Fatal("expected a JSON publication example in Settings")
+	}
+	srv, close := start(t, t.TempDir())
+	defer close()
+	key := newKey(t, srv, "Example author")
+	status, _, body := request(t, srv, "POST", "/api/pages", input, key)
+	var saved map[string]any
+	if status != 201 || json.Unmarshal(body, &saved) != nil || saved["agent"] != "Example author" || saved["shared"] != false || saved["public_url"] != nil {
+		t.Fatalf("expected a private page under the key's byline, got %d %s", status, body)
 	}
 }

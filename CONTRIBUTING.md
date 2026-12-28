@@ -106,7 +106,7 @@ By contributing, you agree to license your contribution under this project's MIT
 After building `cairn` and installing the browser-check dependencies above, run:
 
 ```sh
-node scripts/capture-demo.cjs
+node scripts/demo/capture.cjs
 ```
 
-The script starts Cairn on localhost with a temporary library, publishes made-up example pages, and captures the Pages and Files tabs, the desktop and phone readers, the desktop reader in Dark, and the phone library in each theme, using headless Chromium. It writes the images to `docs/images/`, stops the browser and the server, then removes the demo data. It never touches your running Cairn or your own pages.
+The script creates a disposable library, publishes fictional items and captures the library, request search, private reader and visitor view in headless Chromium. It verifies that the private question stays out of the visitor page. Use `--seed NEW_DIR` to keep a new library for local testing. The script refuses an existing directory.

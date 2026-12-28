@@ -8,9 +8,10 @@
     body-class  class list for <body>
     topbar      what follows the brand in the owner top bar
                 (default: a back link to the library; the library puts its
-                collections here, error pages nothing)
+                commands here, error pages nothing)
     settings-current  ` aria-current="page"` on the Settings page only
     after-main  dialogs and other content outside <main>
+    after-script  optional scripts that depend on the page script
     script      the page script's address, {{scriptURL "name"}}, from the
                 scripts assets.go publishes (default: the focus script)
 
@@ -22,6 +23,7 @@
 {{- define "main-class"}}{{end}}
 {{- define "body-class"}}{{end}}
 {{- define "after-main"}}{{end}}
+{{- define "after-script"}}{{end}}
 {{- define "settings-current"}}{{end}}
 {{- define "topbar"}}<a class="back-link" href="/">{{icon "back"}}<span>Library</span></a>{{end}}
 {{- define "script"}}{{scriptURL "focus"}}{{end}}
@@ -75,12 +77,22 @@
 {{- end}}
 {{- end}}
 <link rel="stylesheet" href="{{stylesheet}}">
+{{- if not (contentOnly .)}}
 {{- range fontPreloads .Theme}}
 <link rel="preload" href="{{.}}" as="font" type="font/woff2" crossorigin>
 {{- end}}
 {{- end}}
+{{- end}}
 
 {{- define "skip-link"}}<a class="skip-link" href="#main">Skip to content</a>{{end}}
+
+{{- define "traverse-mark" -}}
+<svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+<path d="M2 33Q3 28 9 27L28 25Q34 24 38 31Q42 37 33 38L8 39Q-1 39 2 33"/>
+<path d="M7 19Q8 15 14 14L25 13Q31 12 33 18Q35 23 29 23L11 24Q5 24 7 19"/>
+<path class="capstone" d="M13 8Q13 4 19 2Q26 0 28 6Q30 10 24 10L16 11Q12 11 13 8"/>
+</svg>
+{{- end}}
 
 {{- define "owner"}}<!doctype html>
 <html lang="en" data-theme="{{.Theme}}"{{if shortcutsOff .}} data-shortcuts="off"{{end}}>
@@ -90,7 +102,7 @@
 <body class="{{template "body-class" .}}">
 {{template "skip-link"}}
 <header class="topbar">
-<a class="brand" href="/">{{mark}}<span class="brand-word">cairn</span></a>
+<a class="brand" href="/">{{template "traverse-mark"}}<span class="brand-word">Cairn</span></a>
 {{template "topbar" .}}
 <a class="topbar-settings" href="/settings"{{template "settings-current" .}}>{{icon "settings"}}<span class="topbar-settings-label">Settings</span></a>
 </header>
@@ -100,6 +112,7 @@
 </main>
 {{- template "after-main" .}}
 <script src="{{template "script" .}}"></script>
+{{- template "after-script" .}}
 </body>
 </html>
 {{- end}}
@@ -112,7 +125,7 @@
 <body class="visitor {{template "body-class" .}}">
 {{template "skip-link"}}
 {{if not (contentOnly .)}}<header class="topbar">
-<span class="brand">{{mark}}cairn</span>
+<span class="brand">{{template "traverse-mark"}}Cairn</span>
 </header>{{end}}
 <main id="main" class="{{template "main-class" .}}">
 {{- template "main" .}}

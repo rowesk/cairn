@@ -46,7 +46,7 @@ By default, visitors see the page, its byline, the author's photo and its images
 
 ## Show only the content
 
-On a shared page, turn on **Manage page → Sharing → Hide Cairn branding** and choose **Save sharing**. This hides the header, byline, toolbar, contents, footer and Cairn icons at every public link for this page. It also removes the author and branding from the password screen. Your private reader keeps all its controls. The choice survives a restart and stays with the page if you stop sharing and later share it again.
+Use **Preview as visitor** to check the saved page with your chosen branding before sharing. This private preview skips the password gate and cannot publish the page. On a shared page, turn on **Manage page → Sharing → Hide Cairn branding** and choose **Save sharing**. This hides the header, byline, toolbar, contents, footer and Cairn icons at every public link for this page. It also removes the author and branding from the password screen. Your private reader keeps all its controls. The choice survives a restart and stays with the page if you stop sharing and later share it again.
 
 HTML fills a sandboxed frame and handles its own scrolling. Images fit the screen on the shared theme’s background. PDFs and media use the browser’s viewer or player. Files without a preview keep a download link. Direct addresses, passwords and access checks work as before. Cairn leaves any names or logos in the document itself intact.
 

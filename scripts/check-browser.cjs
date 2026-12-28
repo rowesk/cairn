@@ -204,8 +204,9 @@ async function freePort() {
   await page.goto(base+'/?kind=files');await page.locator('.report-row .file-mark .file-icon-archive').waitFor();
   // Files and Links have independent rows and keep the collection in navigation.
   for (const tab of ['Pages','Files','Links']) {
+   await page.locator('.type-menu summary').click();
    await page.getByRole('link',{name:new RegExp('^'+tab+' \\d+$')}).click();
-   await page.locator('.library-tabs a[aria-current="page"]').filter({hasText:tab}).waitFor();
+   await page.locator('.library-tabs a[aria-current="page"]').filter({hasText:tab}).waitFor({state:'attached'});
   }
   await page.getByRole('link',{name:'New link',exact:true}).first().click();
   await page.getByLabel('Target URL',{exact:true}).fill('https://example.org/reading');
@@ -226,13 +227,13 @@ async function freePort() {
   await page.locator('[name=document]').setInputFiles({name:'custom.html',mimeType:'text/html',buffer:Buffer.from('<h1>Custom HTML import</h1>')});
   await page.locator('[name=title]').fill('Custom HTML');await page.locator('details summary').click();await page.locator('[name=agent]').fill('the owner');await page.locator('[name=original_request]').fill('Private HTML request');await page.locator('[name=slug]').fill('html-import');
   await page.getByRole('button',{name:'Save private page'}).click();await page.waitForURL('**/html-import');await page.frameLocator('iframe').getByRole('heading',{name:'Custom HTML import'}).waitFor();
-  await page.goto(base+'/');await page.getByRole('searchbox').fill('Private HTML request');
+  await page.goto(base+'/');await page.locator('#filter-toggle').click();await page.getByRole('searchbox').fill('Private HTML request');
   await page.getByRole('heading',{name:'Custom HTML',exact:true}).waitFor();await page.getByRole('button',{name:'Actions for Custom HTML',exact:true}).click();await page.locator('.row-menu:popover-open').getByRole('menuitem',{name:/^Manage page/}).click();
   await page.getByLabel('Title',{exact:true}).fill('Renamed import');await page.getByRole('button',{name:'Save title',exact:true}).click();
   await page.getByText('Title saved.').waitFor();
   await page.getByRole('button',{name:'Archive page',exact:true}).click();await page.getByText('Archived. The page is hidden').waitFor();
   await page.goto(base+'/');if(await page.getByRole('heading',{name:'Renamed import',exact:true}).count())throw Error('archived page visible');
-  await page.getByRole('searchbox').fill('Private HTML request');
+  await page.locator('#filter-toggle').click();await page.getByRole('searchbox').fill('Private HTML request');
   const hint=page.locator('.search-hint').filter({hasText:/archive/i}).getByRole('link');
   await hint.waitFor();await hint.click();
   await page.getByRole('heading',{name:'Renamed import',exact:true}).waitFor();
@@ -409,8 +410,8 @@ async function freePort() {
    if(await page.locator('html').getAttribute('data-theme')!=='dark')throw Error('theme did not apply on click');
    if(await page.locator('meta[name="color-scheme"]').getAttribute('content')!=='dark')throw Error('color-scheme meta not updated');
    await page.locator('.toast').getByText(themeNotice('Dark')).waitFor();
-   if(await page.locator('meta[name="theme-color"]').first().getAttribute('content')!=='#111b22')throw Error('theme-color meta not updated');
-   if(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)!=='rgb(17, 27, 34)')throw Error('dark not painted');
+   if(await page.locator('meta[name="theme-color"]').first().getAttribute('content')!=='#0e2425')throw Error('theme-color meta not updated');
+   if(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)!=='rgb(14, 36, 37)')throw Error('dark not painted');
    await page.reload();
    if(await page.locator('html').getAttribute('data-theme')!=='dark'||!await page.locator('.theme-choice[data-choice="dark"] input').isChecked())throw Error('one-click theme did not persist');
    for(const url of [base+'/',base+'/report',publicBase+'/report']){await page.goto(url);if(await page.locator('html').getAttribute('data-theme')!=='dark')throw Error('one click missed '+url);}
@@ -423,7 +424,7 @@ async function freePort() {
   // A card click keeps shared pages on their own theme.
   await setThemes('dark');
   await page.goto(publicBase+'/report');if(await page.locator('html').getAttribute('data-theme')!=='cairn')throw Error('shared pages lost their own theme');
-  const backgrounds={cairn:'rgb(238, 242, 245)',dark:'rgb(17, 27, 34)',minimal:'rgb(255, 255, 255)',futuristic:'rgb(26, 27, 38)'};
+  const backgrounds={cairn:'rgb(251, 251, 246)',dark:'rgb(14, 36, 37)',minimal:'rgb(255, 255, 255)',futuristic:'rgb(26, 27, 38)'};
   for(const theme of ['cairn','dark','minimal','futuristic']){
    await setThemes(theme,theme,theme);
    await page.reload();
@@ -551,13 +552,14 @@ async function freePort() {
   if(worktops.status!==201)throw Error(await worktops.text());
   await page.setViewportSize({width:1280,height:900});await page.goto(base+'/');
   const before=await page.locator('.report-row').count();
+  await page.keyboard.press('/');await page.waitForFunction(()=>document.activeElement.id==='search');
   await page.locator('#search').pressSequentially('quartzi',{delay:20});
   await page.locator('.report-row[data-slug="worktops"] .snippet mark').waitFor();
   if(await page.locator('.report-row').count()!==1||!(await page.locator('.report-row .snippet').innerText()).startsWith('In the page:')||new URL(page.url()).searchParams.get('q')!=='quartzi')throw Error('search as you type: '+page.url());
   await page.goBack();await page.waitForFunction(n=>!location.search.includes('q=')&&document.querySelector('#search').value===''&&document.querySelectorAll('.report-row').length===n,before);
   await page.goForward();await page.waitForFunction(()=>document.querySelector('#search').value==='quartzi'&&document.querySelectorAll('.report-row').length===1);
   await page.locator('#search').press('Escape');await page.waitForFunction(n=>document.querySelector('#search').value===''&&document.querySelectorAll('.report-row').length===n,before);
-  await page.locator('#search').fill('no such words anywhere');await page.getByRole('heading',{name:'No pages match “no such words anywhere”'}).waitFor();
+  await page.locator('#search').fill('no such words anywhere');await page.getByRole('heading',{name:'No items match “no such words anywhere”'}).waitFor();
   await page.getByRole('link',{name:'Clear search'}).click();await page.waitForFunction(n=>document.querySelectorAll('.report-row').length===n,before);
   // Keyboard: J and K move a visible selection, typing never triggers them, Space previews, J steps on, Escape returns.
   await page.locator('#search').focus();await page.keyboard.type('jk');
@@ -575,7 +577,7 @@ async function freePort() {
   await page.getByRole('button',{name:'Next page'}).click();await page.waitForFunction(t=>document.querySelector('#preview-title').textContent===t,titles[1]);
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#preview').open&&document.activeElement.closest('.report-row'));
   at=await focused();if(at.title!==titles[1])throw Error('closing the preview lost the place: '+JSON.stringify(at));
-  await page.keyboard.press('Enter');await page.waitForURL(url=>url.pathname!=='/');await page.goBack();await page.locator('#search').waitFor();
+  await page.keyboard.press('Enter');await page.waitForURL(url=>url.pathname!=='/');await page.goBack();await page.locator('#search').waitFor({state:'attached'});
   await page.keyboard.press('?');await page.getByRole('heading',{name:'Keyboard shortcuts'}).waitFor();await page.keyboard.press('Escape');
   if(await page.locator('#shortcuts').evaluate(d=>d.open))throw Error('shortcut sheet did not close');
   // E archives the selected page with Undo; the row comes back in place.
@@ -603,12 +605,12 @@ async function freePort() {
   // Fifty at a time: Show more loads in place and the address keeps the count; without JavaScript it is a link.
   for(let i=0;i<50;i++){const r=await fetch(base+'/api/pages',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer browser-smoke-token-at-least-32-characters'},body:JSON.stringify({title:'Filler page '+i,agent:'Test',original_request:'Filler',html:'<p>Filler body.</p>'})});if(r.status!==201)throw Error(await r.text());}
   await page.goto(base+'/');if(await page.locator('.report-row').count()!==50)throw Error('first page is not fifty rows');
-  await page.getByRole('link',{name:'Show more pages'}).click();await page.waitForFunction(()=>document.querySelectorAll('.report-row').length>50);
+  await page.getByRole('link',{name:'Show more items'}).click();await page.waitForFunction(()=>document.querySelectorAll('.report-row').length>50);
   if(!new URL(page.url()).searchParams.get('n')||!await page.evaluate(()=>document.activeElement.closest('#page-row-51')))throw Error('Show more did not load in place');
   const plainList=await browser.newContext({javaScriptEnabled:false});
   try{
    const plain=await plainList.newPage();await plain.goto(base+'/');
-   await plain.getByRole('link',{name:'Show more pages'}).click();await plain.waitForURL(/n=100#page-row-51$/);
+   await plain.getByRole('link',{name:'Show more items'}).click();await plain.waitForURL(/n=100#page-row-51$/);
    if(await plain.locator('.report-row').count()<=50)throw Error('no-JavaScript Show more');
    await plain.locator('#search').fill('quartzite');await plain.getByRole('button',{name:'Search',exact:true}).click();await plain.waitForURL(/q=quartzite/);
    if(await plain.locator('.report-row').count()!==1)throw Error('no-JavaScript search');
@@ -620,6 +622,7 @@ async function freePort() {
   const skip=await page.evaluate(()=>{const a=document.activeElement,r=a.getBoundingClientRect();return {cls:a.className,top:r.top,outline:getComputedStyle(a).outlineStyle}});
   if(skip.cls!=='skip-link'||skip.top<0||skip.outline==='none')throw Error('skip link is not the first visible stop: '+JSON.stringify(skip));
   await page.keyboard.press('Enter');if(await page.evaluate(()=>location.hash)!=='#main')throw Error('skip link did not reach main');
+  await page.locator('#filter-toggle').click();
   await page.locator('#search').click();
   if(await page.locator('#search').evaluate(el=>getComputedStyle(el).outlineStyle)==='none')throw Error('a clicked text field lost its focus ring');
   const sheet=await page.evaluate(()=>document.querySelector('link[rel=stylesheet]').href);
@@ -636,9 +639,16 @@ async function freePort() {
   if(await page.locator('#markdown').evaluate(el=>document.activeElement===el&&getComputedStyle(el).borderLeftColor!=='rgba(0, 0, 0, 0)')!==true)throw Error('editor body shows no focus');
   // Tablets keep the access column as a named icon.
   await page.setViewportSize({width:820,height:1000});await page.goto(base+'/');
-  // Only what is unusual gets a badge: Shared, in words and an icon. Private, the default, is not announced at all.
-  const badges=await page.evaluate(()=>({columns:document.querySelectorAll('.access-cell, .badge').length,shared:[...document.querySelectorAll('.report-row[data-shared] .row-badge svg')].filter(el=>el.getBoundingClientRect().width).length,plain:[...document.querySelectorAll('.report-row:not([data-shared])')].filter(row=>row.querySelector('.row-badge')||/Private/.test(row.querySelector('.row-head').textContent)).length,rows:document.querySelectorAll('.report-row[data-shared]').length}));
-  if(badges.columns||badges.plain||(badges.rows&&!badges.shared))throw Error('access badges are not only on shared rows: '+JSON.stringify(badges));
+  const badges=await page.evaluate(()=>{
+   const rows=[...document.querySelectorAll('.report-row')];
+   const invalid=rows.filter(row=>{
+    const link=row.querySelector('.row-badge'),state=row.hasAttribute('data-shared')?'Shared':'Private';
+    return !link?.getAttribute('aria-label')?.startsWith(state+'. ')||!link.getAttribute('aria-label').endsWith('Manage sharing for '+row.dataset.title)||
+     link.getAttribute('href')!=='/manage/'+row.dataset.slug||!link.querySelector('svg')?.getBoundingClientRect().width||/Private/.test(row.querySelector('.row-head').textContent);
+   }).map(row=>row.dataset.slug);
+   return {columns:document.querySelectorAll('.access-cell, .badge').length,rows:rows.length,invalid};
+  });
+  if(badges.columns||!badges.rows||badges.invalid.length)throw Error('tablet sharing controls: '+JSON.stringify(badges));
   // Deferred runtime: a Markdown report paints before its libraries load, and Mermaid comes only when
   // boot.js fetches it for a diagram near the screen.
   await page.goto(base+'/interactive');
@@ -649,8 +659,9 @@ async function freePort() {
   const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   try{
    const phone=await touch.newPage();
-   for(const [route,selectors] of [['/',['.topnav a','.row-more','.create-menu summary','.split-create > .button','#search','#filter-toggle']],['/manage/report',['.back-link','.topbar-settings','.title-actions button','.quiet-link','.stop-sharing button','.copy-button','#link-name','.field-row button','.reveal','.danger-quiet']],['/import',['.dropzone','#import-title','.more-fields summary','.form-submit button']],['/report',['.reader-cover .brand','.reader-cover .more-button']]]){
+   for(const [route,selectors] of [['/',['.type-menu summary','.row-more','.create-menu summary','.split-create > .button','#search','#filter-toggle']],['/manage/report',['.back-link','.topbar-settings','.title-actions button','.quiet-link','.stop-sharing button','.copy-button','#link-name','.field-row button','.reveal','.danger-quiet']],['/import',['.dropzone','#import-title','.more-fields summary','.form-submit button']],['/report',['.reader-cover .brand','.reader-cover .more-button']]]){
     await phone.goto(base+route);
+    if(route==='/')await phone.locator('#filter-toggle').click();
     if(route === '/manage/report') await phone.locator('#share-visibility').selectOption('protected');
     for(const selector of selectors){
      const box=await phone.locator(selector).first().boundingBox();
@@ -699,8 +710,8 @@ async function freePort() {
    if((await fetch(publicBase+'/flow-link')).status!==404)throw Error('turning sharing off left the link working');
    // Keyboard: the manage page reads top to bottom. Save title waits for an edit, so it is no stop until then.
    await owner.goto(base+'/manage/flowing');await owner.keyboard.press('Tab');
-   const order=[];for(let i=0;i<8;i++){await owner.keyboard.press('Tab');order.push(await owner.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('role')||a.textContent.trim()}));}
-   if(order.join(' > ')!=='cairn > Library > Settings > page-title > Open page > Set up sharing > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
+   const order=[];for(let i=0;i<9;i++){await owner.keyboard.press('Tab');order.push(await owner.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('role')||a.textContent.trim()}));}
+   if(order.join(' > ')!=='Cairn > Library > Settings > page-title > Open page > Preview as visitor > Set up sharing > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
    // Delete page opens its confirmation with focus on the question; Escape closes it and returns.
    await owner.keyboard.press('Enter');await owner.waitForFunction(()=>document.activeElement.classList.contains('confirm-question'));
    await owner.keyboard.press('Escape');await owner.waitForFunction(()=>!document.querySelector('.delete-confirm').open&&document.activeElement.matches('.delete-confirm summary'));
@@ -788,6 +799,7 @@ async function freePort() {
    try{
     const r=await reading.newPage();const report=()=>r.frames().find(f=>f!==r.mainFrame());
     await r.goto(base+'/reader-checks');await r.frameLocator('.report-frame').locator('table').waitFor();await r.waitForTimeout(500);
+    if(await r.locator('#reader-queue').count()!==1||await r.locator('#reader-queue').isVisible())throw Error('owner reading queue should start closed');
     // Copy link says so on the button itself, with no tooltip, and copies the page's address.
     await r.locator('.reader-cover .copy-link').click();
     await r.waitForFunction(()=>document.querySelector('.reader-cover .copy-link').classList.contains('is-copied')&&document.querySelector('#copy-status').textContent.startsWith('Link copied'));
@@ -848,7 +860,7 @@ async function freePort() {
    const visit=await browser.newContext({viewport:{width:1280,height:900}});
    try{
     const v=await visit.newPage();await v.goto(publicBase+'/reader-checks');await v.frameLocator('.report-frame').locator('table').waitFor();await v.locator('body.report-settled').waitFor();
-    if(!await v.locator('.reader-strip .copy-link').isVisible()||await v.locator('#reader-menu,.access-status,.end-pages').count()||(await v.content()).includes('PRIVATE-READER')||!await v.getByText('Shared with Cairn').isVisible())throw Error('visitor strip shows the wrong things');
+    if(!await v.locator('.reader-strip .copy-link').isVisible()||await v.locator('#reader-menu,.access-status,.end-pages,#reader-queue,[data-open-queue]').count()||(await v.content()).includes('PRIVATE-READER')||!await v.getByText('Shared with Cairn').isVisible())throw Error('visitor strip shows the wrong things');
    }finally{await visit.close();}
    // Without JavaScript the contents open from the cover and the request shows in full.
    const plainReader=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
@@ -892,7 +904,7 @@ async function freePort() {
    try{
     const p=await ctx.newPage();
     const tall=async(selector,what)=>{const boxes=await p.locator(selector).evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}));if(!boxes.length||boxes.some(([w,h])=>w<44-.5||h<44-.5))throw Error(what+' under 44px on touch: '+JSON.stringify(boxes.slice(0,4)));};
-    await p.goto(base+'/');await tall('.row-title','library title link');
+    await p.goto(base+'/');await tall('.row-title','library title link');await tall('.row-badge','sharing link');await tall('.row-format','type link');await p.locator('#filter-toggle').click();
     const size=async(selector)=>parseFloat(await p.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize));
     if(await size('#search')<16)throw Error('library search zooms on iOS');
     await p.goto(base+'/new');await p.locator('#access-trigger').click();await tall('.access-choice input[type=radio]','access radio');
@@ -1157,7 +1169,9 @@ async function freePort() {
      await p.locator('#filter-toggle').click().catch(()=>{});if(!await p.locator('select[name=sort]').isVisible())await p.locator('#filter-toggle').click();
      for(const name of ['agent','sort']){const box=await p.locator('select[name='+name+']').boundingBox();if(!box||box.x<0||box.x+box.width>width)throw Error(name+' control off screen at '+width+': '+JSON.stringify(box));}
      const add=await p.locator('.split-create > .button').boundingBox();
-     if(add.height<44||add.y<500||!(await p.locator('.split-create > .button').innerText()).includes('New page'))throw Error('New page is not a named control in reach of the thumb');
+     const header=await p.locator('.topbar').boundingBox();
+     if(!add||add.height<44||add.width<44||add.y<header.y||add.y+add.height>header.y+68||add.x<0||add.x+add.width>width||
+        !await p.locator('.topbar').getByRole('link',{name:'New page',exact:true}).isVisible())throw Error('New page is not a named tap target in the top row: '+JSON.stringify(add));
      // No owner route scrolls sideways.
      for(const route of ['/','/?shared=1','/?archived=1','/new','/edit/council-tax','/import','/manage/report','/settings','/no-such-page']){
       await p.goto(base+route);await p.waitForTimeout(150);
@@ -1324,16 +1338,20 @@ async function freePort() {
     let found=await snippet('gas','p9-energy');if(found.html.includes('kWhgas')||!found.html.includes('<mark>gas</mark>'))throw Error('blocks run together in the index: '+found.html);
     found=await snippet('IronWolf drives','p9-nas');if(!found.html.includes('<mark>IronWolf</mark>'))throw Error('the hit is explained without the rarer word: '+found.html);
     found=await snippet('wordsworth','p9-lakes');if(!found.seen)throw Error('the highlight is cut off on a phone: '+found.html);
-    // 11. New page sits in a bar at the foot: nothing of a row shows beside it, the last row clears it, and a file row reads whole.
+    // 11. The creation controls share the header without overlapping other controls or rows.
     await m.goto(base+'/');
-    for(const y of [200,400,700]){
+    for(const y of [0,200,400,700]){
      await m.evaluate(y=>scrollTo(0,y),y);await m.waitForTimeout(100);
-     const beside=await m.evaluate(()=>{const b=document.querySelector('.split-create').getBoundingClientRect(),dock=document.querySelector('.create-dock'),d=dock.getBoundingClientRect(),y=(b.top+b.bottom)/2,rows=[];for(let x=2;x<innerWidth;x+=24){const el=document.elementFromPoint(x,y);if(el?.closest('.report-row'))rows.push(x);}return {rows,full:d.left<=0&&d.right>=innerWidth,bg:getComputedStyle(dock).backgroundColor,inside:b.left>=d.left&&b.right<=d.right&&b.top>=d.top&&b.bottom<=d.bottom};});
-     if(beside.rows.length||!beside.full||!beside.inside||/rgba\(.*, 0\)$/.test(beside.bg))throw Error('New page sits on rows: '+JSON.stringify(beside));
+     const collisions=await m.evaluate(()=>{
+      const box=document.querySelector('.split-create').getBoundingClientRect();
+      const overlaps=el=>{const r=el.getBoundingClientRect();return r.width&&r.height&&r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top;};
+      return [...document.querySelectorAll('.topbar .brand,.topbar-settings,#launch,.report-row')].filter(overlaps).map(el=>el.className);
+     });
+     if(collisions.length)throw Error('New page overlaps '+collisions.join(', '));
     }
     await m.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await m.waitForTimeout(150);
-    const end=await m.evaluate(()=>{const rows=[...document.querySelectorAll('.report-row')],last=rows[rows.length-1].getBoundingClientRect();return {last:last.bottom,dock:document.querySelector('.create-dock').getBoundingClientRect().top};});
-    if(end.last>end.dock)throw Error('the last row ends under New page: '+JSON.stringify(end));
+    const end=await m.locator('.report-row').last().boundingBox();
+    if(!end||end.y<0||end.y+end.height>m.viewportSize().height+1)throw Error('last row is not fully visible: '+JSON.stringify(end));
     await m.evaluate(()=>scrollTo(0,0));
     await m.goto(base+'/?kind=files');
     const pdfRow=await m.locator('.report-row[data-slug="p9-pdf"] .excerpt').evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return {text:e.textContent,whole:r.getBoundingClientRect().right<=e.getBoundingClientRect().right+0.5};});
@@ -1382,7 +1400,8 @@ async function freePort() {
   }
   await require('./check-public-display.cjs')(browser,base,publicBase);
   await require('./check-sharing.cjs')(browser,base,publicBase);
-  console.log('Headless Chromium passed: broken states put right (the owner\'s own name refused before any key dialog, taken link names never shown as addresses, Kindle addresses checked before saving with one amber warning, Send to Kindle failures named by cause with Try again only where it helps, the bar naming a section once its heading reaches the bar at 390, 820 and 1440px, never two truncations, one wrong password costing nothing and a held try keeping what was typed, spoken separators and no announced default, search snippets that explain the hit, the draft note as a toast, New page docked clear of the rows, file pages offering one download to the owner and authorised visitors, whole formatting samples and preview tables, numbers kept with their units, Minimal portraits, one-sentence refusals, toasts clear of the text, one primary action in sharing, and Mermaid labels clear of grid lines and halos), owner forms without browser bubbles, toasts that keep the page still, settings that save as you go, the shortcut setting, a phone library in the first screen, no sideways scrolling at 320px, dates in each browser time zone, 44px touch targets and unzoomed fields, one reader grid for every page type, contents that never float over custom pages and end between entries beside wide diagrams, full-width comparisons, the bar naming the section being read, keys that follow the shortcut setting and show their focus, a single truncation in the bar, reports that cannot steer or stretch the reader, Mermaid fetched only near its diagram, text alternatives for charts and diagrams, reduced motion as a fade, responsive readers, sandbox isolation, images, charts, imports, library lifecycle, matching share paths, passwords, revocation, editor preview/save, agent keys, settings, four themes and System applied in one click (every surface dark in Dark, Futuristic and System at night, reports following through the scheme message, custom HTML kept as its own sheet, shared pages on their own theme, the no-JavaScript form), Send to Kindle, the agent key dialog (create, copy, setup text, test, rotate and revoke in place, focus kept and returned), the shared shell, visible focus, touch targets, cached assets, deferred runtime, font loading per theme, the sharing control, the password gate, the import drop zone, draft restore (kept by page, expiring after 30 days, cleared on delete), themed errors, first run, search as you type, keyboard list navigation, undo archive, paging, editing saved pages and Markdown reports on phones (footnotes, scroll regions, diagrams, charts, pinned header rows and the dark report scheme), and the reader keyboard paths, overflow menu, copying in place, pinned header rows below the bar, end of page, visitor strip and contents without JavaScript.');
+  await require('./check-traverse.cjs')(browser,base,publicBase);
+  console.log('Headless Chromium passed: broken states put right (the owner\'s own name refused before any key dialog, taken link names never shown as addresses, Kindle addresses checked before saving with one amber warning, Send to Kindle failures named by cause with Try again only where it helps, the bar naming a section once its heading reaches the bar at 390, 820 and 1440px, never two truncations, one wrong password costing nothing and a held try keeping what was typed, spoken separators and labelled sharing icons, search snippets that explain the hit, the draft note as a toast, New page clear of other header controls and rows, file pages offering one download to the owner and authorised visitors, whole formatting samples and preview tables, numbers kept with their units, Minimal portraits, one-sentence refusals, toasts clear of the text, one primary action in sharing, and Mermaid labels clear of grid lines and halos), owner forms without browser bubbles, toasts that keep the page still, settings that save as you go, the shortcut setting, a phone library in the first screen, no sideways scrolling at 320px, dates in each browser time zone, 44px touch targets and unzoomed fields, one reader grid for every page type, contents that never float over custom pages and end between entries beside wide diagrams, full-width comparisons, the bar naming the section being read, keys that follow the shortcut setting and show their focus, a single truncation in the bar, reports that cannot steer or stretch the reader, Mermaid fetched only near its diagram, text alternatives for charts and diagrams, reduced motion as a fade, responsive readers, sandbox isolation, images, charts, imports, library lifecycle, matching share paths, passwords, revocation, editor preview/save, agent keys, settings, four themes and System applied in one click (every surface dark in Dark, Futuristic and System at night, reports following through the scheme message, custom HTML kept as its own sheet, shared pages on their own theme, the no-JavaScript form), Send to Kindle, the agent key dialog (create, copy, setup text, test, rotate and revoke in place, focus kept and returned), the shared shell, visible focus, touch targets, cached assets, deferred runtime, font loading per theme, the sharing control, the password gate, the import drop zone, draft restore (kept by page, expiring after 30 days, cleared on delete), themed errors, first run, search as you type, keyboard list navigation, undo archive, paging, editing saved pages and Markdown reports on phones (footnotes, scroll regions, diagrams, charts, pinned header rows and the dark report scheme), and the reader keyboard paths, overflow menu, copying in place, pinned header rows below the bar, end of page, visitor strip and contents without JavaScript.');
  }finally{
   if(browser)await browser.close();
   relay.close();

@@ -55,6 +55,6 @@ for relative, package in sorted(lock['packages'].items()):
         sections.append('\n## ' + name + ' ' + package['version'] + '\n\nNotice from package README:\n\n```text\n' + text[begin:].strip() + '\n```\n')
     else:
         raise SystemExit('Missing npm licence: ' + name)
-include('DM Sans font', [root / 'internal/cairn/ui/OFL.txt'])
+include('DM Sans, Hanken Grotesk, Bricolage Grotesque and Source Serif 4 fonts', [root / 'internal/cairn/ui/OFL.txt'])
 include('Lucide icons', [root / 'internal/cairn/ui/LUCIDE-LICENSE'])
 output.write_text(''.join(sections))

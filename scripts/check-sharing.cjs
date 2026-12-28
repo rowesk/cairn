@@ -124,7 +124,7 @@ module.exports = async function checkSharing(browser, base, publicBase) {
    const visibility = await owner.locator('#access-label').boundingBox();
    const save = await owner.locator('#save-button').boundingBox();
    assert(visibility.width > 20 && visibility.x + visibility.width <= save.x && save.x + save.width <= width);
-   assert.equal(await owner.locator('#access-label').innerText(),'Shared');
+   assert.equal(await owner.locator('#access-label').innerText(),'Password');
   }
   await owner.goto(base+'/manage'+file);
   await owner.getByRole('button',{name:'Stop sharing',exact:true}).click();

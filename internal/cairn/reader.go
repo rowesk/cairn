@@ -101,6 +101,11 @@ type readerData struct {
 	// From carries the library view the owner came from to the neighbours'
 	// links; BackHref returns to it.
 	From, BackHref string
+	Snippet        template.HTML
+	Where          string
+	Passage        string
+	PreviewOnly    bool
+	MatchedRequest template.HTML
 }
 
 // followLibraryView makes previous and next follow the library view the
@@ -116,7 +121,6 @@ func (s *Server) followLibraryView(d *readerData, p savedPage, in string) {
 		return
 	}
 	q := readLibraryQuery(v)
-	q.Kind = p.Kind
 	q.Offset, q.Limit = 0, 1000
 	if q.fromQuery() == "" {
 		return
@@ -137,18 +141,21 @@ func (s *Server) followLibraryView(d *readerData, p savedPage, in string) {
 			d.Next = &readerPage{Slug: items[i+1].Slug, Title: items[i+1].Title}
 		}
 		d.From = q.fromQuery()
+		d.Snippet, d.Where = item.Snippet, item.Where
 		d.BackHref = q.href(nil)
 		return
 	}
 }
 
 func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPage, route string, owner, shared, protected bool, link string) {
+	var source string
 	d := readerData{Title: p.Title, Agent: p.Agent, CreatedAt: p.CreatedAt, Slug: route, FileName: p.FileName, Owner: owner, Shared: shared, Protected: protected, Link: link, File: p.File && p.FileName != "", FileSize: p.FileSize}
 	if ext := directExtension(p); d.File && ext != "" {
 		d.DirectLink, d.DirectPath = link+ext, "/"+route+ext
 		d.Preview = filePreview(p.FileName)
 	}
 	if !owner {
+		d.PreviewOnly = strings.HasPrefix(r.URL.Path, "/manage/")
 		d.HideBranding = p.HideBranding
 		d.Social = s.linkPreview(p, protected)
 		if d.HideBranding && d.File {
@@ -167,11 +174,21 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	}
 	d.Photo = s.authorPhoto(p.Agent)
 	d.LongTitle = utf8.RuneCountInString(p.Title) > 80
-	d.FrameSrc = template.URL("/_content/" + route + reportSchemeFor(d.Theme).query())
+	frameQuery := reportSchemeFor(d.Theme).query()
+	if d.PreviewOnly {
+		if frameQuery == "" {
+			frameQuery = "?"
+		} else {
+			frameQuery += "&"
+		}
+		frameQuery += "visitor-preview=1"
+	}
+	d.FrameSrc = template.URL("/_content/" + route + frameQuery)
 	d.FixedReport = true
 	if !d.HideBranding && !d.File {
 		if data, err := os.ReadFile(filepath.Join(s.cfg.DataDir, "objects", p.Object, "page.html")); err == nil {
-			d.FixedReport = !adaptsToScheme(string(data))
+			source = string(data)
+			d.FixedReport = !adaptsToScheme(source)
 			_, headings := reportHeadings(string(data))
 			d.Contents = reportContents(headings, route)
 			d.Layout, d.Template = reportLayout(string(data))
@@ -197,11 +214,17 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 		// File pages offer Download in place of the content frame.
 		d.Download = p.FileName != "" && !d.Editable && !p.File
 		d.Archived, d.Previous, d.Next = s.readerNeighbours(p)
-		d.BackHref = (libraryQuery{Kind: p.Kind}).href(nil)
+		d.BackHref = "/"
 		if d.Archived {
-			d.BackHref = (libraryQuery{Kind: p.Kind, Archived: true}).href(nil)
+			d.BackHref = (libraryQuery{Archived: true}).href(nil)
 		}
 		s.followLibraryView(&d, p, r.URL.Query().Get("in"))
+		if d.Where == "In your request" && !d.Custom && strings.EqualFold(plainSnippet(d.Snippet), d.Request) {
+			d.MatchedRequest, d.Snippet = d.Snippet, ""
+		}
+		if d.Where == "In the page" && source != "" {
+			d.Passage = passageIndex(source, d.Snippet)
+		}
 	}
 	formAction := "'none'"
 	if owner {
@@ -213,8 +236,14 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	filePolicy := "img-src data:;"
+	if !d.HideBranding {
+		filePolicy = "img-src data: 'self';"
+	}
 	if d.File {
 		filePolicy = "img-src 'self' data:; media-src 'self';"
+	}
+	if owner {
+		filePolicy += " connect-src 'self';"
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-src 'self'; "+uiAssetPolicy+"; "+filePolicy+" base-uri 'none'; form-action "+formAction+"; frame-ancestors 'none'")
 	if d.HideBranding {
@@ -304,13 +333,13 @@ func (s *Server) readerNeighbours(p savedPage) (archived bool, previous, next *r
 	}
 	find := func(query string) *readerPage {
 		var n readerPage
-		if s.db.QueryRow(query, p.Kind, archived, p.CreatedAt, p.CreatedAt, rowid).Scan(&n.Slug, &n.Title) != nil {
+		if s.db.QueryRow(query, archived, p.CreatedAt, p.CreatedAt, rowid).Scan(&n.Slug, &n.Title) != nil {
 			return nil
 		}
 		return &n
 	}
-	previous = find(`SELECT slug,title FROM pages WHERE kind=? AND archived=? AND (created_at>? OR (created_at=? AND rowid>?)) ORDER BY created_at ASC,rowid ASC LIMIT 1`)
-	next = find(`SELECT slug,title FROM pages WHERE kind=? AND archived=? AND (created_at<? OR (created_at=? AND rowid<?)) ORDER BY created_at DESC,rowid DESC LIMIT 1`)
+	previous = find(`SELECT slug,title FROM pages WHERE archived=? AND (created_at>? OR (created_at=? AND rowid>?)) ORDER BY created_at ASC,rowid ASC LIMIT 1`)
+	next = find(`SELECT slug,title FROM pages WHERE archived=? AND (created_at<? OR (created_at=? AND rowid<?)) ORDER BY created_at DESC,rowid DESC LIMIT 1`)
 	return archived, previous, next
 }
 
