@@ -20,7 +20,8 @@
  const narrow = matchMedia('(max-width: 650px)');
  const keysOff = () => root.dataset.shortcuts === 'off';
  const pages = n => n + ' ' + (n === 1 ? sheet.dataset.noun : sheet.dataset.nouns);
- const rows = () => $$('#rows .report-row');
+ const rows = () => $$('#rows .report-row').filter(el => !el.closest('[hidden]'));
+ const roots = () => rows().filter(row => !row.closest('.group-members'));
  const rowOf = el => el?.closest?.('.report-row');
  // A row on screen now, even if the list was redrawn since it was picked.
  const live = row => row?.isConnected ? row : rows().find(r => r.dataset.slug === row?.dataset.slug);
@@ -103,7 +104,7 @@
  const announce = () => {
   const body = $('.list-body', results);
   if (!body) return;
-  const total = Number(body.dataset.total), shown = rows().length;
+  const total = Number(body.dataset.total), shown = roots().length;
   let text = body.dataset.count;
   if (shown && shown < total && text.includes(' ·')) text = shown + ' of ' + pages(total) + text.slice(text.indexOf(' ·'));
   count.textContent = text;
@@ -114,6 +115,7 @@
  // Row actions: the "…" link to Manage becomes a menu button.
  const upgrade = root => {
   groupDays();
+  organizer.upgrade(root);
   $$('a.row-more', root).forEach(link => {
    const row = rowOf(link), button = document.createElement('button');
    button.type = 'button';
@@ -130,7 +132,7 @@
  const buildMenu = row => {
   menuRow = row;
   const slug = row.dataset.slug;
-  const wanted = {preview: !narrow.matches && !!$('.file-template', row), edit: 'editable' in row.dataset || !!row.dataset.target, target: !!row.dataset.target, copy: true, 'copy-direct': !!row.dataset.directLink, archive: view !== 'archive', restore: view === 'archive', kindle: !row.dataset.target, 'kindle-setup': !row.dataset.target, manage: true};
+  const wanted = {organize: view !== 'archive', preview: !narrow.matches && !!$('.file-template', row), edit: 'editable' in row.dataset || !!row.dataset.target, target: !!row.dataset.target, copy: true, 'copy-direct': !!row.dataset.directLink, archive: view !== 'archive', restore: view === 'archive', kindle: !row.dataset.target, 'kindle-setup': !row.dataset.target, manage: true};
   rowMenu.replaceChildren(...$('#row-menu-items').content.cloneNode(true).children);
   $$('[role=menuitem]', rowMenu).forEach(item => { item.tabIndex = -1; });
   $$('[data-act]', rowMenu).forEach(item => {
@@ -169,7 +171,8 @@
   const item = event.target.closest('[data-act]');
   if (!item || !menuRow) return;
   const row = menuRow, act = item.dataset.act;
-  if (act === 'preview') { rowMenu.hidePopover(); show(row); }
+  if (act === 'organize') { rowMenu.hidePopover(); organizer.item(row); }
+  else if (act === 'preview') { rowMenu.hidePopover(); show(row); }
   else if (act === 'copy' || act === 'copy-direct') { event.preventDefault(); rowMenu.hidePopover(); copyLink(row, act === 'copy-direct'); }
   else if (act === 'archive' || act === 'restore') { event.preventDefault(); rowMenu.hidePopover(); archive(row); }
  });
@@ -267,6 +270,13 @@
   const neighbour = rows()[rows().indexOf(row) + 1] || rows()[rows().indexOf(row) - 1];
   const hadFocus = row.contains(document.activeElement) || dialog.open;
   try { await post(slug, toArchive); } catch (error) { say(error.message, null, 'error'); return; }
+  if (row.closest('.group-members') || $('[data-expand]',row) || view === 'archive') {
+   await load(location.href, 'none');
+   say(toArchive ? 'Page archived.' : 'Page restored.', async () => {
+    try { await post(slug, !toArchive); await load(location.href,'none'); } catch (error) { say(error.message,null,'error'); }
+   });
+   return;
+  }
   if (row.isConnected) {
    row.remove();
    adjustTotal(-1);
@@ -292,7 +302,7 @@
   body.dataset.total = total;
   body.dataset.count = pages(total) + ' · ' + order.selectedOptions[0].textContent;
   const more = $('.show-more');
-  if (more) more.dataset.offset = rows().length;
+  if (more) more.dataset.offset = roots().length;
   announce();
  };
 
@@ -320,7 +330,7 @@
  // the drawer use the same viewer without leaving the list.
  const filePane = $('#preview-file');
  // A short link opens its management page and has no document to preview.
- const previewRows = () => rows().filter(row => !row.dataset.target);
+ const previewRows = () => rows().filter(row => !row.dataset.target && !row.hasAttribute('data-group'));
  function clearFile() {
   const player = $('audio, video', filePane);
   if (player) {
@@ -510,6 +520,7 @@
  addEventListener('popstate', () => {
   clearTimeout(timer);
   const params = new URL(location.href).searchParams;
+  organizer.restore(params);
   search.value = params.get('q') || '';
   syncOrder();
   for (const select of $$('select', form)) select.value = params.get(select.name) || '';
@@ -557,7 +568,7 @@
    upgrade($('#rows'));
    more.closest('.more').replaceWith(...(next ? [next] : []));
    const here = new URL(location.href);
-   here.searchParams.set('n', rows().length);
+   here.searchParams.set('n', roots().length);
    history.replaceState(history.state, '', here.pathname + here.search);
    announce();
    const first = added.find(el => el.classList.contains('report-row'));
@@ -584,7 +595,7 @@
   const inList = onPage || results.contains(active);
   const onRow = rowOf(active);
   if ((key === 'ArrowDown' || key === 'ArrowUp') && inList) { event.preventDefault(); move(key === 'ArrowDown' ? 1 : -1); return; }
-  if (keysOff() || !inList) return;
+  if (onRow?.hasAttribute('data-group') || keysOff() || !inList) return;
   if (key === '/') { event.preventDefault(); expand(true); search.focus(); search.select(); }
   else if (key === '?') { event.preventDefault(); sheetOfKeys.showModal(); }
   else if (key === 'j' || key === 'J') { event.preventDefault(); move(1); }
@@ -593,6 +604,7 @@
   else if ((key === 'e' || key === 'E') && onRow) { event.preventDefault(); archive(onRow); }
  });
 
+ const organizer = libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh: () => load(address(), 'push'), reload: () => load(location.href, 'none')});
  upgrade(results);
  announce();
  status.textContent = '';

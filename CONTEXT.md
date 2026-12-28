@@ -36,6 +36,14 @@ A stored HTTP or HTTPS target with a public address that redirects and counts GE
 
 The owner's private collection of pages. Sharing a page does not grant access to the library.
 
+### Group
+
+A private library arrangement. A standalone group has a name and no page address. Any existing item can also be a parent. Its title still opens that item. The count expands the next level. Each item has at most one parent, and grouping has no effect on content or sharing.
+
+### Tag
+
+A private label with a name, emoji and colour. Filtering by a tag matches items carrying it directly and items underneath a tagged parent.
+
 ### Private page
 
 A page only the owner's authorised devices can open. New written pages, owner file imports and agent publications start private by default. The owner can choose to share a written page as they save it.

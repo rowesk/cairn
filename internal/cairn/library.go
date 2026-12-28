@@ -26,6 +26,8 @@ const pageSize = 50
 
 // libraryItem is one row of the library list.
 type libraryItem struct {
+	ID                                     string
+	Children                               int
 	object, cover                          string
 	Starred                                bool
 	Format, Thumbnail                      string
@@ -63,6 +65,8 @@ func (p libraryItem) FileView() readerData {
 // libraryQuery is what the library shows: a collection, a search, an agent,
 // an order and a window of rows.
 type libraryQuery struct {
+	Tags                    string
+	MatchAll                bool
 	Starred                 bool
 	Text, Agent, Sort, Kind string
 	Archived, Shared        bool
@@ -76,6 +80,10 @@ func readLibraryQuery(v url.Values) libraryQuery {
 			q.Kind = t.kind
 			break
 		}
+	}
+	if raw := v.Get("tags"); raw != "" && len(raw) <= 4096 {
+		q.Tags = raw
+		q.MatchAll = v.Get("match") == "all"
 	}
 	q.Starred = v.Get("starred") == "1"
 	q.Shared = v.Get("shared") == "1"
@@ -103,6 +111,12 @@ func readLibraryQuery(v url.Values) libraryQuery {
 // values is the query string that reproduces this view, without its window.
 func (q libraryQuery) values() url.Values {
 	v := url.Values{}
+	if q.Tags != "" {
+		v.Set("tags", q.Tags)
+		if q.MatchAll {
+			v.Set("match", "all")
+		}
+	}
 	for _, t := range libraryTypes {
 		if t.kind == q.Kind && t.param != "" {
 			v.Set("kind", t.param)
@@ -154,6 +168,9 @@ type libraryTab struct {
 type searchHint struct{ Text, Href string }
 
 type libraryViewData struct {
+	Org               string
+	Tree              bool
+	TagFilter         string
 	Starred, CanShare bool
 	StarredCount      int
 	ownerChrome
@@ -246,17 +263,39 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	}
 	data := libraryViewData{Kind: q.kind(), Noun: q.kind(), Nouns: q.kind() + "s", Theme: s.themes().Admin, Query: q.Text, Agent: q.Agent, Archived: q.Archived, Shared: q.Shared}
 	fail := func() { s.showError(w, http.StatusInternalServerError, problemStorage(r.URL.RequestURI())) }
-	items, total, err := s.listPages(q)
+	var err error
+	data.TagFilter = q.Tags
+	data.Tree = q.kind() == "all" && !q.Archived && !q.Shared && !q.Starred && q.Text == "" && q.Agent == "" && q.Tags == ""
+	var items []libraryItem
+	var total int
+	if data.Tree {
+		parent := ""
+		if fragment == "children" {
+			parent = v.Get("parent")
+			q.Limit = -1
+		}
+		items, total, err = s.groupLevel(q, parent)
+	} else {
+		items, total, err = s.listPages(q)
+	}
+	if err != nil {
+		fail()
+		return
+	}
+	org, err := s.organization(items)
 	if err != nil {
 		fail()
 		return
 	}
 	for i := range items {
 		items[i].Row = q.Offset + i + 1
+		items[i].Children = org.Counts[items[i].ID]
 		if items[i].cover != "" || items[i].Format == "Image" {
 			items[i].Thumbnail = s.privateThumbnail(items[i], items[i].object)
 		}
 	}
+	encoded, _ := json.Marshal(org)
+	data.Org = string(encoded)
 	data.Items, data.Total = items, total
 	data.Starred = q.Starred
 	if err := s.libraryCounts(q, &data); err != nil {
@@ -271,7 +310,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	base.Shared, base.Archived = false, true
 	data.ArchiveHref = base.href(nil)
 	var all int
-	if err := s.db.QueryRow(`SELECT count(*) FROM pages`).Scan(&all); err != nil {
+	if err := s.db.QueryRow(`SELECT (SELECT count(*) FROM pages)+(SELECT count(*) FROM library_groups)`).Scan(&all); err != nil {
 		fail()
 		return
 	}
@@ -363,6 +402,8 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	switch fragment {
 	case "list":
 		_ = libraryView.ExecuteTemplate(w, "list", data)
+	case "children":
+		_ = libraryView.ExecuteTemplate(w, "rows", data)
 	case "rows":
 		// The next rows and, when more remain, the next Show more link.
 		if libraryView.ExecuteTemplate(w, "rows", data) == nil {
@@ -499,7 +540,17 @@ func (q libraryQuery) kind() string {
 }
 
 func (q libraryQuery) filterArgs() []any {
-	return []any{q.kind(), q.kind(), q.kind(), q.Starred, q.Archived, q.Shared, q.Agent, q.Agent}
+	args := []any{q.kind(), q.kind(), q.kind(), q.Starred, q.Archived, q.Shared, q.Agent, q.Agent}
+	if q.Tags != "" {
+		ids := strings.Split(q.Tags, ",")
+		raw, _ := json.Marshal(ids)
+		n := 1
+		if q.MatchAll {
+			n = len(ids)
+		}
+		args = append(args, string(raw), n)
+	}
+	return args
 }
 
 func (q libraryQuery) order() string {
@@ -519,10 +570,10 @@ func (s *Server) listPages(q libraryQuery) ([]libraryItem, int, error) {
 	if q.Text == "" {
 		var total int
 		args := q.filterArgs()
-		if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+libraryFilter, args...).Scan(&total); err != nil {
+		if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+q.filter(), args...).Scan(&total); err != nil {
 			return nil, 0, err
 		}
-		items, _, _, err := s.scanItems(`SELECT `+libraryColumns+`,0 FROM pages p WHERE `+libraryFilter+` ORDER BY `+q.order()+` LIMIT ? OFFSET ?`, append(args, q.Limit, q.Offset)...)
+		items, _, _, err := s.scanItems(`SELECT `+libraryColumns+`,0 FROM pages p WHERE `+q.filter()+` ORDER BY `+q.order()+` LIMIT ? OFFSET ?`, append(args, q.Limit, q.Offset)...)
 		return items, total, err
 	}
 	terms := searchTerms(q.Text)
@@ -532,7 +583,7 @@ func (s *Server) listPages(q libraryQuery) ([]libraryItem, int, error) {
 	match := ftsQuery(terms)
 	var total int
 	args := append([]any{match, q.Text}, q.filterArgs()...)
-	if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+librarySearch+` AND `+libraryFilter, args...).Scan(&total); err != nil {
+	if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+librarySearch+` AND `+q.filter(), args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 	order := `m.tier,m.score,p.created_at DESC,p.rowid DESC`
@@ -548,7 +599,7 @@ func (s *Server) listPages(q libraryQuery) ([]libraryItem, int, error) {
  FROM pages_fts WHERE pages_fts MATCH ?
  UNION ALL SELECT p.id,0,4 FROM pages p WHERE ` + libraryMetadataMatch + `
  AND p.id NOT IN (SELECT page_id FROM pages_fts WHERE pages_fts MATCH ?))
-SELECT ` + libraryColumns + `,m.tier FROM m JOIN pages p ON p.id=m.page_id WHERE ` + libraryFilter + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
+SELECT ` + libraryColumns + `,m.tier FROM m JOIN pages p ON p.id=m.page_id WHERE ` + q.filter() + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 	queryArgs := append([]any{markOpen, markOpen, markOpen, markOpen, match, q.Text, match}, q.filterArgs()...)
 	items, tiers, ids, err := s.scanItems(query, append(queryArgs, q.Limit, q.Offset)...)
 	if err != nil {
@@ -561,7 +612,7 @@ SELECT ` + libraryColumns + `,m.tier FROM m JOIN pages p ON p.id=m.page_id WHERE
 		// Pages the background rebuild has not reached yet still match by
 		// title and request, after the indexed ones.
 		var waiting int
-		fallback := `p.index_version<? AND ` + libraryFilter + ` AND (instr(lower(p.title),lower(?))>0 OR instr(lower(p.original_request),lower(?))>0 OR instr(lower(p.request_summary),lower(?))>0)`
+		fallback := `p.index_version<? AND ` + q.filter() + ` AND (instr(lower(p.title),lower(?))>0 OR instr(lower(p.original_request),lower(?))>0 OR instr(lower(p.request_summary),lower(?))>0)`
 		fallbackArgs := append(append([]any{derivedVersion}, q.filterArgs()...), q.Text, q.Text, q.Text)
 		if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+fallback, fallbackArgs...).Scan(&waiting); err == nil && waiting > 0 {
 			more, _, _, err := s.scanItems(`SELECT `+libraryColumns+`,0 FROM pages p WHERE `+fallback+` ORDER BY `+q.order()+` LIMIT ? OFFSET ?`, append(fallbackArgs, q.Limit-len(items), max(0, q.Offset-total))...)
@@ -598,6 +649,7 @@ func (s *Server) scanItems(query string, args ...any) ([]libraryItem, []int, []s
 		if err := rows.Scan(&id, &p.Slug, &p.Title, &p.Agent, &summary, &request, &p.CreatedAt, &p.Preview, &p.Archived, &p.Shared, &p.Protected, &opened, &source, &publicSlug, &p.File, &p.FileName, &p.FileSize, &object, &p.Kind, &p.TargetURL, &p.Clicks, &p.Starred, &p.cover, &tier); err != nil {
 			return nil, nil, nil, err
 		}
+		p.ID = id
 		p.Format = libraryFormat(p)
 		p.object = object
 		if p.File && p.FileSize == 0 {
@@ -999,6 +1051,8 @@ func (s *Server) libraryAction(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(action, "thumbnail/"):
 		s.serveThumbnail(w, r, strings.TrimPrefix(action, "thumbnail/"))
+	case action == "organize":
+		s.organize(w, r)
 	case action == "archive":
 		s.archiveFromList(w, r)
 	case action == "avatar" && (r.Method == http.MethodGet || r.Method == http.MethodHead):

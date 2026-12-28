@@ -38,7 +38,10 @@
 <form class="filters" method="get" action="/" role="search" id="filters">
 {{- if ne .Kind "all"}}<input type="hidden" name="kind" value="{{if eq .Kind "html" "video"}}{{.Kind}}{{else}}{{.Kind}}s{{end}}">{{end}}
 {{- if .Archived}}<input type="hidden" name="archived" value="1">{{end}}
-<div class="library-heading"><h1>{{if .Archived}}Archive{{else}}Library{{end}}</h1><span id="library-total">{{.Total}} {{if eq .Total 1}}{{.Noun}}{{else}}{{.Nouns}}{{end}}</span></div>
+<div class="library-heading"><h1>{{if .Archived}}Archive{{else}}Library{{end}}</h1><span id="library-total">{{.Total}} {{if eq .Total 1}}{{.Noun}}{{else}}{{.Nouns}}{{end}}</span>
+{{if not .Archived}}<button type="button" id="organize" hidden aria-label="Organize library" title="Select items, create groups and manage tags">{{icon "list"}}<span>Organize</span></button>{{end}}</div>
+<input type="hidden" name="tags" value="{{.TagFilter}}">
+<input type="hidden" name="match" value="">
 <div class="library-controls">
 <details class="type-menu">
 <summary>{{range .Tabs}}{{if .Current}}{{template "library-type" .Name}}{{.Name}}{{end}}{{end}}{{icon "chevron"}}</summary>
@@ -46,6 +49,7 @@
 </details>
 <label class="collection-filter"><input type="checkbox" name="starred" value="1"{{if .Starred}} checked{{end}}>{{template "library-star"}}Starred</label>
 <label class="collection-filter"><input type="checkbox" name="shared" value="1" data-collection="shared"{{if .Shared}} checked{{end}}>{{template "library-share"}}Shared</label>
+<button type="button" id="tag-filter" hidden aria-label="Filter by tags" title="Filter by tags"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg><span>Tags</span></button>
 <button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-selects" hidden>
 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4l-4 4m4-4 4 4m6-4v16l-4-4m4 4 4-4"/></svg>
 <span class="filter-toggle-label">{{.OrderText}}</span>{{icon "chevron"}}</button>
@@ -57,6 +61,8 @@
 <button class="search-submit">Search</button>
 </div>
 </form>
+<div id="active-tags" hidden></div>
+<div id="bulk-tools" hidden></div>
 <div class="results" id="results">
 {{- template "list" .}}
 </div>
@@ -69,6 +75,7 @@
 {{- define "list" -}}
 <div class="list-body" data-count="{{.CountText}}{{if .CountText}} · {{.OrderText}}{{end}}" data-total="{{.Total}}">
 <template class="library-navigation">{{template "library-tabs" .}}{{template "library-archive" .}}</template>
+{{- if not .Items}}<template class="organization" data-info="{{.Org}}"></template>{{end}}
 {{- if .Items}}
 <div class="rows" id="rows">
 {{- template "rows" .}}
@@ -76,7 +83,8 @@
 {{- template "more" .}}
 {{- else}}
 <div class="empty">
-{{- if .Query}}
+{{- if .TagFilter}}<h2>No matches for these tags</h2><p>Remove a tag or change the filters above.</p>
+{{- else if .Query}}
 <h2>No {{.Nouns}} match “{{.Query}}”</h2>
 <p>Cairn looked through the titles, your requests and the words of every {{if .Archived}}archived {{else if .Shared}}shared {{end}}{{.Noun}} in this view{{if .Agent}} from {{.Agent}}{{end}}. Try fewer words, or the start of a word.</p>
 <a class="button quiet" href="{{.ClearHref}}" data-clear-search>Clear search</a>
@@ -153,14 +161,17 @@
 {{- end}}
 
 {{- define "rows" -}}
+<template class="organization" data-info="{{.Org}}" {{if .Tree}}data-tree{{end}}></template>
 {{- range .Items}}
-<article class="report-row{{if .Unread}} is-unread{{end}}" id="page-row-{{.Row}}" data-slug="{{.Slug}}" data-title="{{.Title}}" data-agent="{{.Agent}}" data-date="{{.WhenFull}}" data-link="{{.Link}}"{{if eq .Kind "link"}} data-target="{{.TargetURL}}"{{end}}{{if .DirectLink}} data-direct-link="{{.DirectLink}}"{{end}}{{if .Shared}} data-shared{{end}}{{if .Editable}} data-editable{{end}}>
+<article class="report-row{{if .Unread}} is-unread{{end}}" id="page-row-{{.Row}}" data-slug="{{.Slug}}" data-title="{{.Title}}" data-agent="{{.Agent}}" data-date="{{.WhenFull}}" data-id="{{.ID}}" {{if eq .Kind "group"}}data-group{{end}} data-link="{{.Link}}"{{if eq .Kind "link"}} data-target="{{.TargetURL}}"{{end}}{{if .DirectLink}} data-direct-link="{{.DirectLink}}"{{end}}{{if .Shared}} data-shared{{end}}{{if .Editable}} data-editable{{end}}>
 {{- if .File}}<template class="file-template">{{template "file-content" .FileView}}</template>{{end}}
 <div class="row-main">
-{{template "library-art" .}}
+{{if eq .Kind "group"}}<span class="library-picture group-art">{{icon "list"}}</span>{{else}}{{template "library-art" .}}{{end}}
 {{- if .Unread}}<span class="unread-dot" aria-hidden="true" title="Not opened yet"></span>{{end}}
 <div class="row-head">
-<h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if eq .Kind "page"}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
+<h2>{{if eq .Kind "group"}}<button class="row-title" type="button" data-expand aria-expanded="false"><span class="row-title-text">{{.Title}}</span></button>{{else}}<a class="row-title" href="/{{.Slug}}{{$.From}}" {{if and (eq .Kind "page") (not .Children)}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a>{{end}}</h2>
+{{if eq .Format "Audio"}}<button type="button" class="sample-play" aria-label="Play {{.Title}}" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></button>{{end}}
+{{if and $.Tree (or .Children (eq .Kind "group"))}}<button class="group-count" type="button" data-expand aria-expanded="false" aria-label="Contents of {{.Title}}">{{.Children}} <span>{{if eq .Children 1}}item{{else}}items{{end}}</span>{{icon "chevron"}}</button>{{end}}
 </div>
 {{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
 {{- else if .File}}
@@ -174,6 +185,7 @@
 {{- end}}
 <time class="date" datetime="{{.CreatedAt}}" title="{{.WhenFull}}" data-local="relative">{{.When}}<span class="sr-only">, {{.WhenFull}}</span></time>
 </div>
+{{if eq .Kind "group"}}<div class="row-actions group-actions"><button class="row-more" type="button" data-group-options aria-label="Organize {{.Title}}">{{icon "more"}}</button></div>{{else}}
 <a class="agent-cell" href="/?agent={{.Agent}}" aria-label="Filter by {{.Agent}}" title="Filter by {{.Agent}}"><span class="avatar tint-{{tint .Agent}}">{{if .Photo}}<img src="{{.Photo}}" alt="" width="27" height="27">{{else}}{{initial .Agent}}{{end}}</span><span class="agent-name">{{if .AgentHTML}}{{.AgentHTML}}{{else}}{{.Agent}}{{end}}</span></a>
 <a class="row-badge" href="/manage/{{.Slug}}" aria-label="{{.AccessLong}} Manage sharing for {{.Title}}" data-tip="{{if .Protected}}Shared with a password{{else}}{{.Access}}{{end}} · Manage sharing">
 {{if .Protected}}{{icon "key"}}{{else if .Shared}}{{template "library-share"}}{{else}}{{icon "lock"}}{{end}}</a>
@@ -188,13 +200,14 @@
 <button class="row-star" aria-pressed="{{.Starred}}" aria-label="{{if .Starred}}Unstar{{else}}Star{{end}} {{.Title}}" data-tip="{{if .Starred}}Remove star{{else}}Add star{{end}}">{{template "library-star"}}</button>
 </form>
 <a class="row-more" href="/manage/{{.Slug}}" aria-label="Manage {{.Title}}">{{icon "more"}}</a>
-</div>
+</div>{{end}}
 </article>
 {{- end}}
 {{- end}}
 
 {{- define "after-main" -}}
 {{- if not (and .FirstRun (not .Archived) (not .Shared))}}
+<dialog id="organizer" aria-labelledby="organizer-title"></dialog>
 <div class="row-menu" id="row-menu" popover role="menu" aria-label="Page actions"></div>
 <template id="row-menu-items">
 <a role="menuitem" data-act="target" rel="noreferrer" target="_blank">{{icon "arrow"}}<span>Open target</span></a>
@@ -210,6 +223,7 @@
 {{- end}}
 {{- end}}
 <div class="menu-rule" role="separator"></div>
+<button type="button" role="menuitem" data-act="organize">{{icon "list"}}<span>Tags and groups</span></button>
 <button type="button" role="menuitem" data-act="archive">{{icon "archive"}}<span>Archive</span></button>
 <button type="button" role="menuitem" data-act="restore">{{icon "restore"}}<span>Restore to library</span></button>
 <a role="menuitem" data-act="manage">{{icon "doc"}}<span>Manage page<small>Sharing, title, delete</small></span></a>

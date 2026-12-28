@@ -78,6 +78,11 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await title('audio').waitFor();
   await checkIcons();
   assert.equal(await owner.locator('audio,video,.file-preview').count(),0);
+  await row('audio').locator('.sample-play').click();
+  await owner.waitForFunction(()=>document.querySelector('#sample-player audio')?.currentTime>0);
+  assert.equal(await owner.locator('#sample-player audio').getAttribute('src'),'/viewer-audio.wav');
+  await owner.getByRole('button',{name:'Close audio player'}).click();
+  assert.equal(await owner.locator('#sample-player').count(),0);
   await title('audio').click();
   await owner.waitForURL(url=>url.pathname==='/viewer-audio');
   await owner.waitForFunction(()=>document.querySelector('audio[controls]')?.duration===1);

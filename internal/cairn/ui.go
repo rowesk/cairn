@@ -21,7 +21,10 @@ var libraryHTML string
 //go:embed ui/library.js
 var libraryBodyJS string
 
-var libraryJS = focusJS + "\n" + libraryBodyJS
+//go:embed ui/organization.js
+var organizationJS string
+
+var libraryJS = focusJS + "\n" + organizationJS + "\n" + libraryBodyJS
 
 // uiAssetPolicy allows the hashed stylesheet, fonts and page scripts under
 // /_ui/ and nothing inline: pages carry no <style> blocks, style attributes

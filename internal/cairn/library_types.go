@@ -30,7 +30,7 @@ func (s *Server) libraryCounts(q libraryQuery, d *libraryViewData) error {
 	counts := map[string]int{}
 	base := q
 	base.Kind = "all"
-	where := " FROM pages p WHERE " + libraryFilter
+	where := " FROM pages p WHERE " + base.filter()
 	args := base.filterArgs()
 	if q.Text != "" {
 		terms := searchTerms(q.Text)

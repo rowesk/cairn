@@ -185,7 +185,7 @@ func Open(cfg Config) (*Server, error) {
  CREATE TABLE IF NOT EXISTS kindle_preferences (id INTEGER PRIMARY KEY CHECK(id=1),address TEXT NOT NULL DEFAULT '');
  INSERT OR IGNORE INTO kindle_preferences(id) VALUES(1);
  CREATE TABLE IF NOT EXISTS agent_keys (name TEXT PRIMARY KEY, digest BLOB UNIQUE, created_at TEXT NOT NULL, last_used TEXT NOT NULL DEFAULT '');
- CREATE TABLE IF NOT EXISTS author_profiles (name TEXT PRIMARY KEY,photo BLOB NOT NULL);`)
+ CREATE TABLE IF NOT EXISTS author_profiles (name TEXT PRIMARY KEY,photo BLOB NOT NULL);` + organizationSchema)
 	if err != nil {
 		db.Close()
 		return nil, err

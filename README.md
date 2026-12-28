@@ -98,6 +98,14 @@ Choose **Add link** from the menu beside **New page** to save an HTTP or HTTPS t
 
 Shared page and file readers include preview tags for messaging apps. Protected items use a generic title and omit their content. Settings shows stored bytes, disk free space and the ten largest files, including archived files.
 
+## Organizing the library
+
+Choose **Organize → Select items → Group**. Create a named group or pick a selected page as the parent. To add files to a page later, open its **… → Tags and groups → Add items here**. Click the title to read the original page or the count to expand its contents. You can nest groups and play audio samples directly in the list.
+
+Choose **Edit tags** in the same menu to give an item a tag. Pick an emoji and colour when you create the tag. Use **Tags** above the list to edit it or filter by any or all selected tags. A parent's tags also match its children. Filters show matching pages and files individually.
+
+Groups and tags are private. Moving an item leaves its address, content and sharing settings alone. Sharing a parent never shares its children. Ungrouping a standalone group returns its contents to the library. To take an item out of a group, use **Move to → Library root**.
+
 ## Writing and reading
 
 Agents can send Markdown or their own HTML. Cairn offers three Markdown templates. Use Report for prose, Comparison for wide tables and Visual for images and diagrams. Cairn bundles Mermaid and ECharts and runs page scripts in a sandboxed frame. You can also [write a page or import a file](docs/authoring.md) yourself.
