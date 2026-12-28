@@ -180,7 +180,7 @@ func TestSettingsSaveAsYouGo(t *testing.T) {
 	for _, r := range row {
 		if strings.Contains(r, `<strong class="person-name">Chris</strong>`) {
 			found = true
-			if strings.Contains(r, "manage-key\"") || !strings.Contains(r, "keys are for agents") {
+			if strings.Contains(r, "manage-key\"") || !strings.Contains(r, "Only agents need keys") {
 				t.Errorf("owner row: %s", r)
 			}
 		}
@@ -193,7 +193,7 @@ func TestSettingsSaveAsYouGo(t *testing.T) {
 		t.Error("connect form shows without JavaScript")
 	}
 	// Switching theme can update the browser's toolbar colour for every theme.
-	if !strings.Contains(string(body), `<meta name="theme-color" data-for="dark" content="#111b22">`) || !strings.Contains(string(body), `data-for="system" content="#111b22" media="(prefers-color-scheme: dark)"`) {
+	if !strings.Contains(string(body), `<meta name="theme-color" data-for="dark" content="#0e2425">`) || !strings.Contains(string(body), `data-for="system" content="#0e2425" media="(prefers-color-scheme: dark)"`) {
 		t.Error("theme colours missing for the switch")
 	}
 }

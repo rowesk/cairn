@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.4.0
+
+- Traverse brings pages, files and short links into one dated list. Filter by type and author, combine Starred with Shared, and see who created each item and who can open it. Existing libraries get an empty set of stars.
+- Use ⌘K or Ctrl+K to search titles, requests and page text, start a page or save a link. Press ↑ from the first command to open Recent items.
+- Follow a search result to its matching passage. Open the reading queue from More on the private reader. Each page opens with the queue closed. Visitors never get the queue.
+- Preview a page before sharing, including the branding choice. Public links, passwords, existing URLs and stored documents stay in place.
+- Try a sample draft in an empty library, jump to a Settings section and copy updated agent instructions. The release now includes the Cairn skill alongside the HTTP and CLI guides.
+
+
 - Keep new owner imports private. Existing shares stay as they were. Review older files in **Shared** if you expected them to be private.
 - Set the public link and password before sharing from Manage or the editor. Disable copying an edited link until you save it. Make immediate publication explicit for new short links.
 - Keep access labels, long titles and link controls readable on narrow screens.

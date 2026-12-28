@@ -26,6 +26,9 @@ const pageSize = 50
 
 // libraryItem is one row of the library list.
 type libraryItem struct {
+	object, cover                          string
+	Starred                                bool
+	Format, Thumbnail                      string
 	Kind, TargetURL, TargetHost            string
 	Clicks                                 int64
 	File                                   bool
@@ -50,6 +53,7 @@ type libraryItem struct {
 // libraryQuery is what the library shows: a collection, a search, an agent,
 // an order and a window of rows.
 type libraryQuery struct {
+	Starred                 bool
 	Text, Agent, Sort, Kind string
 	Archived, Shared        bool
 	Offset, Limit           int
@@ -57,13 +61,14 @@ type libraryQuery struct {
 
 func readLibraryQuery(v url.Values) libraryQuery {
 	q := libraryQuery{Text: strings.TrimSpace(v.Get("q")), Agent: v.Get("agent"), Archived: v.Get("archived") == "1", Limit: pageSize}
-	switch v.Get("kind") {
-	case "files":
-		q.Kind = "file"
-	case "links":
-		q.Kind = "link"
+	for _, t := range libraryTypes {
+		if t.param == v.Get("kind") {
+			q.Kind = t.kind
+			break
+		}
 	}
-	q.Shared = v.Get("shared") == "1" && !q.Archived
+	q.Starred = v.Get("starred") == "1"
+	q.Shared = v.Get("shared") == "1"
 	if len(q.Text) > 200 {
 		q.Text = strings.ToValidUTF8(q.Text[:200], "")
 	}
@@ -88,11 +93,13 @@ func readLibraryQuery(v url.Values) libraryQuery {
 // values is the query string that reproduces this view, without its window.
 func (q libraryQuery) values() url.Values {
 	v := url.Values{}
-	if q.Kind == "file" {
-		v.Set("kind", "files")
+	for _, t := range libraryTypes {
+		if t.kind == q.Kind && t.param != "" {
+			v.Set("kind", t.param)
+		}
 	}
-	if q.Kind == "link" {
-		v.Set("kind", "links")
+	if q.Starred {
+		v.Set("starred", "1")
 	}
 	if q.Archived {
 		v.Set("archived", "1")
@@ -137,6 +144,8 @@ type libraryTab struct {
 type searchHint struct{ Text, Href string }
 
 type libraryViewData struct {
+	Starred, CanShare bool
+	StarredCount      int
 	ownerChrome
 	Theme                                string
 	Kind, Noun, Nouns                    string
@@ -234,23 +243,18 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	}
 	for i := range items {
 		items[i].Row = q.Offset + i + 1
+		if items[i].cover != "" || items[i].Format == "Image" {
+			items[i].Thumbnail = s.privateThumbnail(items[i], items[i].object)
+		}
 	}
 	data.Items, data.Total = items, total
-	if err := s.db.QueryRow(`SELECT count(CASE WHEN archived=0 THEN 1 END),count(CASE WHEN archived=0 AND share_enabled=1 THEN 1 END),count(CASE WHEN archived=1 THEN 1 END) FROM pages WHERE kind=?`, q.kind()).Scan(&data.LibraryCount, &data.SharedCount, &data.ArchiveCount); err != nil {
+	data.Starred = q.Starred
+	if err := s.libraryCounts(q, &data); err != nil {
 		fail()
 		return
 	}
-	for _, kind := range []string{"page", "file", "link"} {
-		tabQuery := q
-		tabQuery.Kind, tabQuery.Text, tabQuery.Agent = kind, "", ""
-		var count int
-		if err := s.db.QueryRow(`SELECT count(*) FROM pages WHERE kind=? AND archived=? AND (?=0 OR share_enabled=1)`, kind, q.Archived, q.Shared).Scan(&count); err != nil {
-			fail()
-			return
-		}
-		data.Tabs = append(data.Tabs, libraryTab{Name: strings.ToUpper(kind[:1]) + kind[1:] + "s", Href: tabQuery.href(nil), Count: count, Current: kind == q.kind()})
-	}
-	base := libraryQuery{Kind: q.Kind}
+	base := q
+	base.Archived, base.Shared, base.Starred = false, false, false
 	data.LibraryHref = base.href(nil)
 	base.Shared = true
 	data.SharedHref = base.href(nil)
@@ -261,7 +265,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
-	data.FirstRun = all == 0 && q.kind() == "page"
+	data.FirstRun = all == 0 && q.kind() == "all" && !q.Archived && !q.Shared && !q.Starred && q.Text == "" && q.Agent == ""
 	if q.Text != "" && total == 0 {
 		for _, kind := range []string{"page", "file", "link"} {
 			for _, archived := range []bool{false, true} {
@@ -307,7 +311,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		data.MoreOffset = shown
 		data.MoreHref = q.href(url.Values{"n": {strconv.Itoa(shown + pageSize)}}) + "#page-row-" + strconv.Itoa(shown+1)
 	}
-	data.ClearHref = libraryQuery{Kind: q.Kind, Archived: q.Archived, Shared: q.Shared}.href(nil)
+	data.ClearHref = libraryQuery{Kind: q.Kind, Archived: q.Archived, Shared: q.Shared, Starred: q.Starred}.href(nil)
 	data.From = q.fromQuery()
 	data.Here = q.href(nil)
 	if q.Limit > pageSize {
@@ -315,6 +319,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 	}
 	data.CSRF, data.Kindle, data.KindleReady = s.formToken(), s.cfg.Mail.enabled(), s.kindleAddress() != ""
 	data.ownerChrome, data.Sharing = s.chrome(), s.cfg.PublicBaseURL != ""
+	data.CanShare = data.Sharing
 	switch {
 	case v.Has("kindle"):
 		// Only a page that exists gets a Try again form; anything else in
@@ -470,21 +475,21 @@ func (s *Server) agentNames() ([]string, error) {
 }
 
 // libraryColumns are the page fields a row needs, read from pages AS p.
-const libraryColumns = `p.id,p.slug,p.title,p.agent,p.request_summary,p.original_request,p.created_at,p.preview,p.archived,p.share_enabled,coalesce(p.password_hash,'')!='',p.opened_at,p.source_name,coalesce(p.public_slug,''),p.kind='file',CASE WHEN p.file_name='' THEN p.source_name ELSE p.file_name END,p.file_size,p.object,p.kind,coalesce(p.target_url,''),p.clicks`
+const libraryColumns = `p.id,p.slug,p.title,p.agent,p.request_summary,p.original_request,p.created_at,p.preview,p.archived,p.share_enabled,coalesce(p.password_hash,'')!='',p.opened_at,p.source_name,coalesce(p.public_slug,''),p.kind='file',CASE WHEN p.file_name='' THEN p.source_name ELSE p.file_name END,p.file_size,p.object,p.kind,coalesce(p.target_url,''),p.clicks,p.starred,coalesce((SELECT name FROM share_images WHERE page_id=p.id),'')`
 
 // libraryFilter limits a query to the collection and agent; its arguments
 // follow from filterArgs.
-const libraryFilter = `(?='*' OR p.kind=?) AND p.archived=? AND (?=0 OR p.share_enabled=1) AND (?='' OR p.agent=?)`
+const libraryFilter = `(?='all' OR p.kind=? OR ` + librarySubtype + `=?) AND (?=0 OR p.starred=1) AND p.archived=? AND (?=0 OR p.share_enabled=1) AND (?='' OR p.agent=?)`
 
 func (q libraryQuery) kind() string {
-	if q.Kind == "" {
-		return "page"
+	if q.Kind == "" || q.Kind == "*" {
+		return "all"
 	}
 	return q.Kind
 }
 
 func (q libraryQuery) filterArgs() []any {
-	return []any{q.kind(), q.kind(), q.Archived, q.Shared, q.Agent, q.Agent}
+	return []any{q.kind(), q.kind(), q.kind(), q.Starred, q.Archived, q.Shared, q.Agent, q.Agent}
 }
 
 func (q libraryQuery) order() string {
@@ -492,7 +497,7 @@ func (q libraryQuery) order() string {
 	case "oldest":
 		return `p.created_at ASC,p.rowid ASC`
 	case "title":
-		return `p.title COLLATE NOCASE ASC,p.created_at DESC`
+		return `p.title COLLATE NOCASE ASC,p.created_at DESC,p.rowid DESC`
 	}
 	return `p.created_at DESC,p.rowid DESC`
 }
@@ -516,11 +521,11 @@ func (s *Server) listPages(q libraryQuery) ([]libraryItem, int, error) {
 	}
 	match := ftsQuery(terms)
 	var total int
-	args := append([]any{match}, q.filterArgs()...)
-	if err := s.db.QueryRow(`SELECT count(*) FROM pages_fts f JOIN pages p ON p.id=f.page_id WHERE pages_fts MATCH ? AND `+libraryFilter, args...).Scan(&total); err != nil {
+	args := append([]any{match, q.Text}, q.filterArgs()...)
+	if err := s.db.QueryRow(`SELECT count(*) FROM pages p WHERE `+librarySearch+` AND `+libraryFilter, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	order := `m.tier,m.score,p.created_at DESC`
+	order := `m.tier,m.score,p.created_at DESC,p.rowid DESC`
 	if q.Sort != "" {
 		order = q.order()
 	}
@@ -530,9 +535,11 @@ func (s *Server) listPages(q libraryQuery) ([]libraryItem, int, error) {
  CASE WHEN highlight(pages_fts,1,?,'')!=title THEN 0
       WHEN highlight(pages_fts,2,?,'')!=summary OR highlight(pages_fts,3,?,'')!=request THEN 1
       WHEN highlight(pages_fts,4,?,'')!=agent THEN 2 ELSE 3 END AS tier
- FROM pages_fts WHERE pages_fts MATCH ?)
+ FROM pages_fts WHERE pages_fts MATCH ?
+ UNION ALL SELECT p.id,0,4 FROM pages p WHERE ` + libraryMetadataMatch + `
+ AND p.id NOT IN (SELECT page_id FROM pages_fts WHERE pages_fts MATCH ?))
 SELECT ` + libraryColumns + `,m.tier FROM m JOIN pages p ON p.id=m.page_id WHERE ` + libraryFilter + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
-	queryArgs := append([]any{markOpen, markOpen, markOpen, markOpen, match}, q.filterArgs()...)
+	queryArgs := append([]any{markOpen, markOpen, markOpen, markOpen, match, q.Text, match}, q.filterArgs()...)
 	items, tiers, ids, err := s.scanItems(query, append(queryArgs, q.Limit, q.Offset)...)
 	if err != nil {
 		return nil, 0, err
@@ -578,9 +585,11 @@ func (s *Server) scanItems(query string, args ...any) ([]libraryItem, []int, []s
 		var p libraryItem
 		var id, summary, request, opened, source, publicSlug, object string
 		var tier int
-		if err := rows.Scan(&id, &p.Slug, &p.Title, &p.Agent, &summary, &request, &p.CreatedAt, &p.Preview, &p.Archived, &p.Shared, &p.Protected, &opened, &source, &publicSlug, &p.File, &p.FileName, &p.FileSize, &object, &p.Kind, &p.TargetURL, &p.Clicks, &tier); err != nil {
+		if err := rows.Scan(&id, &p.Slug, &p.Title, &p.Agent, &summary, &request, &p.CreatedAt, &p.Preview, &p.Archived, &p.Shared, &p.Protected, &opened, &source, &publicSlug, &p.File, &p.FileName, &p.FileSize, &object, &p.Kind, &p.TargetURL, &p.Clicks, &p.Starred, &p.cover, &tier); err != nil {
 			return nil, nil, nil, err
 		}
+		p.Format = libraryFormat(p)
+		p.object = object
 		if p.File && p.FileSize == 0 {
 			if info, err := os.Stat(filepath.Join(s.cfg.DataDir, "objects", object, "source.bin")); err == nil {
 				p.FileSize = info.Size()
@@ -978,11 +987,13 @@ func (s *Server) editReason(p savedPage) (reason, next string) {
 func (s *Server) libraryAction(w http.ResponseWriter, r *http.Request) {
 	action := strings.TrimPrefix(r.URL.Path, "/_library/")
 	switch {
+	case strings.HasPrefix(action, "thumbnail/"):
+		s.serveThumbnail(w, r, strings.TrimPrefix(action, "thumbnail/"))
 	case action == "archive":
 		s.archiveFromList(w, r)
 	case action == "avatar" && (r.Method == http.MethodGet || r.Method == http.MethodHead):
 		s.serveAvatar(w, r)
-	case strings.HasPrefix(action, "request/") || action == "link-name":
+	case strings.HasPrefix(action, "request/") || action == "link-name" || action == "command-items":
 		if r.Method != http.MethodGet {
 			writeAPIError(w, http.StatusMethodNotAllowed, ErrMethodNotAllowed, "method not allowed", false)
 			return
@@ -995,6 +1006,10 @@ func (s *Server) libraryAction(w http.ResponseWriter, r *http.Request) {
 		}
 		s.mu.RLock()
 		defer s.mu.RUnlock()
+		if action == "command-items" {
+			s.commandItems(w, r)
+			return
+		}
 		if action == "link-name" {
 			s.checkLinkName(w, r)
 			return
@@ -1114,7 +1129,7 @@ func (s *Server) archiveFromList(w http.ResponseWriter, r *http.Request) {
 func privateFormHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "same-origin")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 }
 func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, "/manage/")
@@ -1195,6 +1210,10 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			target += "/delete#delete"
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
+		return
+	}
+	if action == "star" || action == "unstar" {
+		s.setStar(w, r, slug, action == "star")
 		return
 	}
 	var cover *shareImage

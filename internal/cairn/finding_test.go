@@ -225,7 +225,7 @@ func TestHostileSearchTextNeverBreaksTheList(t *testing.T) {
 	if ftsQuery(searchTerms(`a"b`)) != `"a"* "b"*` {
 		t.Errorf("quote inside a word: %s", ftsQuery(searchTerms(`a"b`)))
 	}
-	if _, body := a.get(t, "/?q="+url.QueryEscape(`!!!`)); !strings.Contains(body, "No pages match “!!!”") {
+	if _, body := a.get(t, "/?q="+url.QueryEscape(`!!!`)); !strings.Contains(body, "No items match “!!!”") {
 		t.Error("a query with no words should say nothing matched")
 	}
 }
@@ -239,7 +239,7 @@ func TestLibraryPagesFiftyAtATime(t *testing.T) {
 	if n := len(rowsOf(body)); n != 50 {
 		t.Fatalf("first page has %d rows", n)
 	}
-	if !strings.Contains(body, `href="/?n=100#page-row-51" data-offset="50">Show more pages</a>`) || !strings.Contains(body, "50 of 120 pages") {
+	if !strings.Contains(body, `href="/?n=100#page-row-51" data-offset="50">Show more items</a>`) || !strings.Contains(body, "50 of 120 items") {
 		t.Error("no working Show more link or count")
 	}
 	if n := strings.Count(body, "A long private request."); n > 50*7 {
@@ -253,7 +253,7 @@ func TestLibraryPagesFiftyAtATime(t *testing.T) {
 		t.Errorf("n=100 shows %d rows", n)
 	}
 	_, body = a.get(t, "/?fragment=rows&offset=50")
-	if rows := rowsOf(body); len(rows) != 50 || rows[0] != "p069" || !strings.Contains(body, `data-offset="100">Show more pages</a>`) || strings.Contains(body, "<html") {
+	if rows := rowsOf(body); len(rows) != 50 || rows[0] != "p069" || !strings.Contains(body, `data-offset="100">Show more items</a>`) || strings.Contains(body, "<html") {
 		t.Errorf("middle rows fragment: %v", rows)
 	}
 	_, body = a.get(t, "/?fragment=rows&offset=100")
@@ -667,7 +667,7 @@ func TestEmptyAndFirstRunStates(t *testing.T) {
 	}
 	a.publish(t, "POST", "/api/pages", fxPage("p", "Page", "R", "Body."))
 	_, body = a.get(t, "/?q=zzzz")
-	if !strings.Contains(body, "No pages match “zzzz”") || !strings.Contains(body, `href="/" data-clear-search>Clear search</a>`) {
+	if !strings.Contains(body, "No items match “zzzz”") || !strings.Contains(body, `href="/" data-clear-search>Clear search</a>`) {
 		t.Error("no-results state")
 	}
 	_, body = a.get(t, "/?archived=1")
@@ -675,11 +675,11 @@ func TestEmptyAndFirstRunStates(t *testing.T) {
 		t.Error("archive empty state")
 	}
 	_, body = a.get(t, "/?shared=1")
-	if !strings.Contains(body, "No shared pages") || strings.Contains(body, "Every good answer") {
+	if !strings.Contains(body, "No shared items") || strings.Contains(body, "Every good answer") {
 		t.Error("shared empty state")
 	}
 	_, body = a.get(t, "/")
-	if !strings.Contains(body, "1 page · Newest first") || strings.Contains(body, "1 pages") {
+	if !strings.Contains(body, "1 item · Newest first") || strings.Contains(body, "1 items") {
 		t.Error("count is not plural-aware")
 	}
 }

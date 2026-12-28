@@ -1692,7 +1692,7 @@ func apiIndexDocument(linkLength int) map[string]any {
 		"authentication": "Send Authorization: Bearer followed by an agent key from Settings, Authors. " +
 			"An agent key signs pages with its own byline, and through this API it reads and changes only those pages; another author's page answers 404 as if it did not exist. " +
 			"A key is a byline, not a lock: the library's own pages have no sign-in, so software that can reach this address can do anything the owner can. " +
-			"The installation token reaches every page and needs agent in each publication. Browsers cannot use the API.",
+			"The installation token reaches every page and needs agent for pages and files. Short links use the owner's default author with that credential. Browsers cannot use the API.",
 		"endpoints": []map[string]string{
 			{"method": "GET", "path": "/api", "description": "This index. No key needed."},
 			{"method": "GET", "path": "/api/openapi.json", "description": "The full OpenAPI 3.1 contract. No key needed."},

@@ -1,5 +1,5 @@
 /*
- * Reader: the Blue Hour cover that scrolls away (or, for a page in its own
+ * Reader: the owner cover that scrolls away (or, for a page in its own
  * design, a slim neutral strip), the compact bar that takes over from it,
  * page details, contents, the end of the page and the report frame. A
  * visitor's view swaps the cover for a neutral strip.
@@ -104,8 +104,85 @@
 }
 
 .blue-hour {
-  background: var(--cover);
-  color: var(--cover-ink);
+  --cover-text: var(--ink);
+  --cover-soft: var(--muted);
+  --cover-focus: var(--focus);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.blue-hour .reading-nav {
+  border-bottom: 1px solid var(--line);
+}
+
+.blue-hour .report-title {
+  font-family: var(--font-prose);
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+
+@media (min-width: 761px) and (min-height: 501px) {
+  .blue-hour .report-heading {
+    padding-block: var(--space-7);
+  }
+
+  .blue-hour .report-title:not(.is-long) {
+    font-size: clamp(var(--text-headline), 4vw, var(--text-display));
+    line-height: 1.1;
+  }
+
+  .blue-hour .report-title.is-long {
+    font-size: var(--text-headline);
+  }
+}
+
+.blue-hour .report-request {
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-menu);
+  background: var(--wash);
+}
+
+.blue-hour .request-name {
+  color: var(--accent);
+  font-weight: var(--weight-button);
+}
+
+.reader-match {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.reader-match a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  font-weight: var(--weight-button);
+  text-decoration: none;
+}
+
+.reader-match a:hover {
+  text-decoration: underline;
+}
+
+.reader-match p {
+  color: var(--ink);
+  font: 400 var(--text-lead)/1.55 var(--font-prose);
+}
+
+.reader-match p span {
+  margin-right: var(--space-2);
+  color: var(--muted);
+  font: var(--weight-ui) var(--text-label) var(--font-ui);
+}
+
+.request-text mark,
+.reader-match mark,
+.reader-queue mark {
+  background: color-mix(in srgb, var(--star) 32%, transparent);
+  color: inherit;
 }
 
 .blue-hour :is(a, button, summary):focus-visible,
@@ -727,6 +804,188 @@
 .is-custom .reader-menu[data-from="cover"] .menu-details:not([hidden]),
 .reader-menu[data-from="cover"] .menu-contents:not([hidden]) {
   display: flex;
+}
+
+/* The private queue docks beside the document when the reading column
+   still fits. On narrow screens the native dialog covers the document. */
+.reading-shell.is-owner {
+  --queue-width: clamp(320px, 26vw, 388px);
+}
+
+.queue-open {
+  margin-left: var(--queue-width);
+}
+
+.queue-open :is(.compact-reader, .reader-details, .reader-scrim) {
+  left: var(--queue-width);
+}
+
+.queue-open.contents-open .reader-toc {
+  left: calc(var(--queue-width) + var(--space-4));
+}
+
+.reader-queue {
+  position: fixed;
+  z-index: 17;
+  inset: 0 auto 0 0;
+  width: var(--queue-width);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--wash) 44%, var(--bg));
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.reader-queue[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.reader-queue:modal {
+  width: 100%;
+  border-right: 0;
+  padding-top: env(safe-area-inset-top);
+}
+
+html:has(.reader-queue:modal) {
+  overflow: hidden;
+}
+
+.queue-head,
+.queue-library {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-inline: var(--space-5);
+}
+
+.queue-head {
+  justify-content: space-between;
+  min-height: 64px;
+}
+
+.queue-head h2 {
+  font: var(--weight-heading) var(--text-title)/1.15 var(--font-display);
+  letter-spacing: -.03em;
+}
+
+.queue-head .close {
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.queue-head .close:hover,
+.queue-library:hover {
+  background: var(--wash);
+}
+
+.queue-search {
+  position: relative;
+  margin: 0 var(--space-5);
+}
+
+.queue-search .icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.queue-search input {
+  width: 100%;
+  padding-left: calc(var(--space-7) + var(--space-2));
+}
+
+.queue-status {
+  padding: var(--space-4) var(--space-5) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-button);
+}
+
+.queue-retry {
+  align-self: flex-start;
+  margin: var(--space-2) var(--space-5);
+}
+
+#queue-items {
+  flex: 1;
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-2) var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+#queue-items a {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-menu);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+#queue-items a:hover {
+  background: var(--paper);
+}
+
+#queue-items a[aria-current] {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+}
+
+#queue-items :is(strong, span) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+#queue-items strong {
+  font-size: var(--text-lead);
+  line-height: 1.23;
+  letter-spacing: -.012em;
+  font-weight: var(--weight-button);
+}
+
+#queue-items span,
+#queue-items small {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}
+
+#queue-items small {
+  display: block;
+  font-weight: var(--weight-ui);
+}
+
+#queue-items [aria-current] small {
+  color: var(--accent);
+  font-weight: var(--weight-button);
+}
+
+.queue-library {
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: var(--weight-button);
+  text-decoration: none;
+}
+
+.queue-library:focus-visible {
+  outline-offset: -4px;
 }
 
 /* Page details sheet */

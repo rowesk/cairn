@@ -7,16 +7,10 @@
 
 /* Minimal: type and space carry the hierarchy. A single black rule under the
    top bar and above the list, hairlines between rows, no surfaces, shadows
-   or fills. The current collection is underlined, not filled. Buttons are
+   or fills. The current type has an underline. Buttons are
    black, or outlined with a hairline when they are quiet. */
 
-:root[data-theme="minimal"] h1 {
-  font-weight: 600;
-  letter-spacing: -.03em;
-}
-
-:root[data-theme="minimal"] .brand {
-  font-weight: 600;
+:root[data-theme="minimal"] :is(h1, .brand) {
   letter-spacing: -.03em;
 }
 
@@ -24,11 +18,11 @@
   border-bottom-color: var(--ink);
 }
 
-:root[data-theme="minimal"] .topnav a {
+:root[data-theme="minimal"] .library-tabs a {
   border-radius: 0;
 }
 
-:root[data-theme="minimal"] .topnav a[aria-current=page] {
+:root[data-theme="minimal"] .library-tabs a[aria-current=page] {
   box-shadow: inset 0 -2px 0 var(--ink);
   font-weight: 600;
 }
@@ -49,23 +43,6 @@
   border-top: 1px solid var(--ink);
   border-radius: 0;
   background: transparent;
-}
-
-:root[data-theme="minimal"] .filters,
-:root[data-theme="minimal"] .table-head {
-  padding-inline: var(--space-7) var(--space-6);
-}
-
-:root[data-theme="minimal"] .badge {
-  padding-inline: 0;
-  background: transparent;
-  color: var(--muted);
-}
-
-:root[data-theme="minimal"] .badge.shared {
-  background: transparent;
-  color: var(--ink);
-  font-weight: 600;
 }
 
 /* Panels lose their surface, and their content lines up with the headings

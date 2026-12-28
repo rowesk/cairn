@@ -1,11 +1,16 @@
 (() => {
- // The split create button's menu closes on an outside click or Escape.
- const menu = document.querySelector('.create-menu');
- if (!menu) return;
- document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
- document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
- });
+ if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+  document.querySelectorAll('[data-mod]').forEach(key => { key.textContent = 'Ctrl'; });
+ }
+ for (const menu of document.querySelectorAll('.create-menu, .type-menu')) {
+  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  document.addEventListener('keydown', event => {
+   if (event.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menu.querySelector('summary').focus();
+   }
+  });
+ }
 })();
 
 (() => {
@@ -40,34 +45,67 @@
  const hint = $('#show-shortcuts');
  if (hint && !keysOff()) hint.hidden = false;
  if (keysOff()) {
-  // The keys do nothing, so nothing should announce them.
-  $$('[aria-keyshortcuts]').forEach(el => {
-   if (el === search) el.setAttribute('aria-keyshortcuts', 'Meta+K Control+K');
-   else el.removeAttribute('aria-keyshortcuts');
-  });
+  $$('[aria-keyshortcuts]', sheet).forEach(el => el.removeAttribute('aria-keyshortcuts'));
+  $$('#preview [aria-keyshortcuts]').forEach(el => el.removeAttribute('aria-keyshortcuts'));
  }
- if (!/Mac|iPhone|iPad/.test(navigator.platform)) $$('[data-mod]').forEach(key => { key.textContent = 'Ctrl'; });
 
- // Phones: a shorter search placeholder, and the author and order choices
- // behind one Filters control that shows a dot while either is in use.
+ // Keep a normal GET form for scripts-off, and reveal the same inputs
+ // when the owner edits the order, searches or filters by author.
  const longPlaceholder = search.placeholder;
  const fitPlaceholder = () => { search.placeholder = narrow.matches ? search.dataset.shortPlaceholder : longPlaceholder; };
  narrow.addEventListener('change', fitPlaceholder);
  fitPlaceholder();
- const toggle = $('#filter-toggle');
- const markFilters = () => {
-  const on = [...$$('select', form)].some(select => select.value !== '');
-  toggle.classList.toggle('is-filtered', on);
-  toggle.setAttribute('aria-label', on ? 'Filters, in use' : 'Filters');
+ const toggle = $('#filter-toggle'), order = form.elements.sort, author = form.elements.agent;
+ const expand = open => {
+  form.classList.toggle('show-filters', open);
+  toggle.setAttribute('aria-expanded', String(open));
  };
+ const markFilters = () => {
+  const label = order.selectedOptions[0]?.textContent || 'Newest first';
+  $('.filter-toggle-label').textContent = label;
+  toggle.setAttribute('aria-label', 'Order and filters, ' + label + (author.value ? ', ' + author.value : ''));
+  toggle.title = 'Order, author and search';
+  toggle.classList.toggle('is-filtered', !!(author.value || search.value));
+  if (author.value || search.value) expand(true);
+ };
+ form.classList.add('enhanced');
  toggle.hidden = false;
  toggle.addEventListener('click', () => {
   const open = !form.classList.contains('show-filters');
-  form.classList.toggle('show-filters', open);
-  toggle.setAttribute('aria-expanded', String(open));
-  if (open) $('select', form).focus();
+  expand(open);
+  if (open) order.focus();
  });
  markFilters();
+
+ // Group adjacent rows by local calendar day. Show more can continue the
+ // last day in place without moving any focused row or resetting its menu.
+ const weekday = new Intl.DateTimeFormat('en-GB', {weekday: 'long'});
+ const dayMonth = new Intl.DateTimeFormat('en-GB', {day: 'numeric', month: 'long'});
+ const groupDays = () => {
+  const list = $('#rows');
+  if (!list || order.value === 'title' || (!order.value && search.value.trim())) return;
+  const today = new Date(), yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  let group = $('.library-day:last-of-type', list);
+  for (const row of $$(':scope > .report-row', list)) {
+   const date = new Date($('.date', row).dateTime), key = date.toDateString();
+   if (group?.dataset.day !== key) {
+    const current = key === today.toDateString(), previous = key === yesterday.toDateString();
+    const label = current ? 'Today' : previous ? 'Yesterday' : weekday.format(date);
+    const path = current ? 'M2 18h20M6 21h12M6 15a6 6 0 0 1 12 0M12 2v4M4 6l2 2M20 6l-2 2M2 12l1 .4M22 12l-1 .4'
+     : previous ? 'M2 18h20M6 21h12M6 15a6 6 0 0 1 12 0M12 2v4M10 4l2 2 2-2M4 7l2 2M20 7l-2 2'
+     : 'M4 5h16v16H4zM8 3v5m8-5v5M4 11h16';
+    group = document.createElement('section');
+    group.className = 'library-day';
+    group.dataset.day = key;
+    group.innerHTML = '<div class="day-label"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg></h2><p></p></div><div></div>';
+    $('h2', group).append(label);
+    $('p', group).textContent = dayMonth.format(date) + (date.getFullYear() === today.getFullYear() ? '' : ' ' + date.getFullYear());
+    list.append(group);
+   }
+   group.lastElementChild.append(row);
+  }
+ };
 
  // Confirmations and errors go to the page's toast region.
  let lastUndo = null;
@@ -84,11 +122,13 @@
   let text = body.dataset.count;
   if (shown && shown < total && text.includes(' ·')) text = shown + ' of ' + pages(total) + text.slice(text.indexOf(' ·'));
   count.textContent = text;
+  $('#library-total').textContent = pages(total);
   status.textContent = search.value.trim() ? (total ? pages(total) + ' match' : 'No ' + sheet.dataset.nouns + ' match') : (text || 'No ' + sheet.dataset.nouns + ' here');
  };
 
  // Row actions: the "…" link to Manage becomes a menu button.
  const upgrade = root => {
+  groupDays();
   $$('a.row-more', root).forEach(link => {
    const row = rowOf(link), button = document.createElement('button');
    button.type = 'button';
@@ -117,22 +157,18 @@
    if (act === 'manage') item.href = '/manage/' + slug;
   });
  };
- const placeMenu = () => {
-  if (!menuButton) return;
-  const r = menuButton.getBoundingClientRect(), w = rowMenu.offsetWidth || 248, h = rowMenu.offsetHeight;
-  rowMenu.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + 'px';
-  rowMenu.style.top = Math.max(12, h && r.bottom + 6 + h > innerHeight - 12 ? r.top - h - 6 : r.bottom + 6) + 'px';
- };
  document.addEventListener('click', event => {
   const button = event.target.closest('button.row-more');
   if (!button || rowMenu.matches(':popover-open')) return;
   menuButton = button;
   buildMenu(rowOf(button));
  });
+ // Set the anchor before the first frame of the menu's opening animation.
+ rowMenu.addEventListener('beforetoggle', event => {
+  menuButton?.setAttribute('aria-expanded', String(event.newState === 'open'));
+ });
  rowMenu.addEventListener('toggle', event => {
-  const open = event.newState === 'open';
-  menuButton?.setAttribute('aria-expanded', String(open));
-  if (open) { placeMenu(); $('[role=menuitem]', rowMenu)?.focus(); }
+  if (event.newState === 'open') $('[role=menuitem]', rowMenu)?.focus({preventScroll: true});
   else if (!document.activeElement || document.activeElement === document.body || rowMenu.contains(document.activeElement)) menuButton?.focus();
  });
  rowMenu.addEventListener('keydown', event => {
@@ -171,22 +207,63 @@
  };
 
  // Archive or restore in place, with Undo.
+ const syncNavigation = root => {
+  for (const selector of ['.library-tabs', '.library-archive']) {
+   const current = $(selector), updated = $(selector, root);
+   if (current && updated) current.replaceWith(updated);
+  }
+ };
  let countRequest;
  const counts = async () => {
   countRequest?.abort();
   const controller = new AbortController();
   countRequest = controller;
+  const url = new URL(location.href);
+  url.searchParams.set('fragment', 'list');
   try {
-   const response = await fetch(location.href, {signal: controller.signal});
+   const response = await fetch(url, {signal: controller.signal, headers: {'X-Cairn-Token': csrf}});
    if (!response.ok) return;
-   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+   const holder = document.createElement('template');
+   holder.innerHTML = await response.text();
    if (controller.signal.aborted) return;
-   for (const selector of ['.topbar .topnav, .topbar .topbar-spacer', '.library-tabs']) {
-    const current = $(selector), updated = $(selector, doc);
-    if (current && updated) current.replaceWith(updated);
+   syncNavigation($('.library-navigation', holder.content).content);
+   if (!rows().length) {
+    results.replaceChildren(holder.content);
+    upgrade(results);
+    announce();
    }
   } catch { /* Keep the links already on screen if the refresh fails. */ }
  };
+
+ // Leave the ordinary POST intact for browsers without scripts. The server
+ // redirects back to this list, so a successful star never changes sharing.
+ results.addEventListener('submit', async event => {
+  const star = event.target.closest('.star-form');
+  if (!star) return;
+  event.preventDefault();
+  const button = $('button', star), row = rowOf(star);
+  if (button.getAttribute('aria-busy') === 'true') return;
+  const data = new FormData(star), starred = data.get('action') === 'star';
+  data.set('from', location.pathname + location.search);
+  button.setAttribute('aria-busy', 'true');
+  try {
+   const response = await fetch(star.getAttribute('action'), {method: 'POST', body: new URLSearchParams(data)});
+   if (!response.ok) throw Error();
+   if (!row.isConnected) return;
+   star.elements.namedItem('action').value = starred ? 'unstar' : 'star';
+   button.setAttribute('aria-pressed', String(starred));
+   button.setAttribute('aria-label', (starred ? 'Unstar ' : 'Star ') + row.dataset.title);
+   button.dataset.tip = starred ? 'Remove star' : 'Add star';
+   if (!starred && form.elements.starred.checked) {
+    const index = rows().indexOf(row);
+    await load(location.href, 'none');
+    const next = rows()[index] || rows().at(-1);
+    (next ? $('.row-star', next) : form.elements.starred).focus({preventScroll: true});
+    say('Removed from Starred.');
+   }
+  } catch { say('Cairn couldn’t change that star. Try again.', null, 'error'); }
+  finally { button.removeAttribute('aria-busy'); }
+ });
  const post = async (slug, archived) => {
   const body = new URLSearchParams();
   body.set('csrf', csrf);
@@ -200,13 +277,15 @@
  };
  const archive = async row => {
   const toArchive = view !== 'archive', slug = row.dataset.slug, title = row.dataset.title;
-  const list = rowOf(row) && row.parentNode, next = row.nextElementSibling;
+  const list = row.parentNode, next = row.nextElementSibling;
   const neighbour = rows()[rows().indexOf(row) + 1] || rows()[rows().indexOf(row) - 1];
   const hadFocus = row.contains(document.activeElement) || dialog.open;
   try { await post(slug, toArchive); } catch (error) { say(error.message, null, 'error'); return; }
-  row.remove();
+  if (row.isConnected) {
+   row.remove();
+   adjustTotal(-1);
+  }
   counts();
-  adjustTotal(-1);
   if (hadFocus && neighbour) select(neighbour, true);
   const undo = async () => {
    try { await post(slug, !toArchive); } catch (error) { say(error.message, null, 'error'); return; }
@@ -225,7 +304,9 @@
   if (!body) return;
   const total = Number(body.dataset.total) + delta;
   body.dataset.total = total;
-  body.dataset.count = body.dataset.count.replace(/^(\d+ of )?\d+ (?:pages?|files?|links?)/, pages(total));
+  body.dataset.count = pages(total) + ' · ' + order.selectedOptions[0].textContent;
+  const more = $('.show-more');
+  if (more) more.dataset.offset = rows().length;
   announce();
  };
 
@@ -260,7 +341,7 @@
   const slug = row.dataset.slug, all = rows(), at = all.indexOf(row);
   $('#preview-title').textContent = row.dataset.title;
   $('#preview-byline').textContent = 'Prepared by ' + row.dataset.agent + ' · ' + row.dataset.date;
-  $('#open-page').href = '/' + slug;
+  $('#open-page').href = $('.row-title', row).href;
   $('#manage-preview').href = '/manage/' + slug;
   $('#preview-prev').disabled = at <= 0;
   $('#preview-next').disabled = at >= all.length - 1;
@@ -272,10 +353,7 @@
   row.classList.remove('is-unread');
   $('.unread-dot', row)?.remove();
   $('.row-title .sr-only', row)?.remove();
-  if (!dialog.open) {
-   dialog.showModal();
-   document.body.style.overflow = 'hidden';
-  }
+  if (!dialog.open) dialog.showModal();
   // Focus starts on the page's title, so a screen reader names the page
   // and the next Tab reaches the drawer's controls.
   $('#preview-title').focus({preventScroll: true});
@@ -337,7 +415,6 @@
  });
  dialog.addEventListener('close', () => {
   frame.removeAttribute('src');
-  document.body.style.overflow = '';
   const target = current ? $('.row-title', live(current) || current) : trigger;
   if (target?.isConnected) target.focus();
   current = null;
@@ -353,16 +430,20 @@
   return '/' + (query ? '?' + query : '');
  };
  const load = async (url, mode) => {
+  countRequest?.abort();
   controller?.abort();
   controller = new AbortController();
+  const {signal} = controller;
   const fetchURL = new URL(url, location.href);
-  fetchURL.searchParams.delete('n');
   fetchURL.searchParams.set('fragment', 'list');
   sheet.setAttribute('aria-busy', 'true');
   try {
-   const response = await fetch(fetchURL, {signal: controller.signal, headers: {'X-Cairn-Token': csrf}});
+   const response = await fetch(fetchURL, {signal, headers: {'X-Cairn-Token': csrf}});
    if (!response.ok) throw Error(String(response.status));
-   results.innerHTML = await response.text();
+   const html = await response.text();
+   if (signal.aborted) return;
+   results.innerHTML = html;
+   syncNavigation($('.library-navigation', results).content);
    upgrade(results);
    selected = live(selected) || null;
    if (selected) select(selected, false);
@@ -373,11 +454,10 @@
   } catch (error) {
    if (error.name !== 'AbortError') location.assign(url);
   } finally {
-   sheet.removeAttribute('aria-busy');
+   if (!signal.aborted) sheet.removeAttribute('aria-busy');
   }
  };
  // The first order is "Best match" while searching and "Newest first" otherwise.
- const order = form.elements.sort;
  const syncOrder = () => {
   const searching = search.value.trim() !== '', first = order.options[0];
   const newest = order.querySelector('option[value="newest"]');
@@ -400,13 +480,30 @@
    else search.blur();
   } else if (event.key === 'ArrowDown' && rows().length) { event.preventDefault(); move(1); }
  });
- $$('select', form).forEach(select => select.addEventListener('change', () => { session = false; refresh(); session = false; }));
+ $$('select, input[type=checkbox]', form).forEach(select => select.addEventListener('change', () => {
+  clearTimeout(timer);
+  session = false;
+  refresh();
+  session = false;
+ }));
+ results.addEventListener('click', event => {
+  const link = event.target.closest('.agent-cell');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const name = rowOf(link).dataset.agent;
+  author.value = author.value === name ? '' : name;
+  expand(true);
+  author.dispatchEvent(new Event('change'));
+  author.focus();
+ });
  form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(timer); refresh(); });
  addEventListener('popstate', () => {
+  clearTimeout(timer);
   const params = new URL(location.href).searchParams;
   search.value = params.get('q') || '';
   syncOrder();
   for (const select of $$('select', form)) select.value = params.get(select.name) || '';
+  for (const input of $$('input[type=checkbox]', form)) input.checked = params.get(input.name) === '1';
   markFilters();
   session = false;
   load(location.href, 'none');
@@ -417,6 +514,8 @@
   event.preventDefault();
   search.value = '';
   $$('select', form).forEach(select => { select.value = ''; });
+  syncOrder();
+  expand(true);
   markFilters();
   session = false;
   load(clear.href, 'push');
@@ -428,6 +527,7 @@
   const more = event.target.closest('.show-more');
   if (!more || event.metaKey || event.ctrlKey || event.shiftKey) return;
   event.preventDefault();
+  if (more.hasAttribute('aria-disabled')) return;
   const offset = Number(more.dataset.offset), url = new URL(location.href);
   url.searchParams.delete('n');
   url.searchParams.set('fragment', 'rows');
@@ -439,6 +539,7 @@
    if (!response.ok) throw Error();
    const holder = document.createElement('template');
    holder.innerHTML = await response.text();
+   if (!more.isConnected) return;
    const next = holder.content.querySelector('.more');
    next?.remove();
    const added = [...holder.content.children];
@@ -452,7 +553,7 @@
    const first = added.find(el => el.classList.contains('report-row'));
    if (first) $('.row-title', first).focus({preventScroll: true});
   } catch {
-   location.assign(more.href);
+   if (more.isConnected) location.assign(more.href);
   }
  });
 
@@ -465,9 +566,6 @@
  document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
   const key = event.key, active = document.activeElement;
-  if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k' && !dialog.open) {
-   event.preventDefault(); search.focus(); search.select(); return;
-  }
   if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'z' && lastUndo && !typing(event.target)) {
    event.preventDefault(); const undo = lastUndo; lastUndo = null; cairnDismissToast(); undo(); return;
   }
@@ -477,7 +575,7 @@
   const onRow = rowOf(active);
   if ((key === 'ArrowDown' || key === 'ArrowUp') && inList) { event.preventDefault(); move(key === 'ArrowDown' ? 1 : -1); return; }
   if (keysOff() || !inList) return;
-  if (key === '/') { event.preventDefault(); search.focus(); search.select(); }
+  if (key === '/') { event.preventDefault(); expand(true); search.focus(); search.select(); }
   else if (key === '?') { event.preventDefault(); sheetOfKeys.showModal(); }
   else if (key === 'j' || key === 'J') { event.preventDefault(); move(1); }
   else if (key === 'k' || key === 'K') { event.preventDefault(); move(-1); }
@@ -488,4 +586,456 @@
  upgrade(results);
  announce();
  status.textContent = '';
+})();
+
+// Traverse panorama. A fixed seed keeps the skyline stable on a redraw.
+(() => {
+ const canvas = document.getElementById('art');
+ const mobile = () => innerWidth <= 795;
+ let paintedKey = null;
+ function paint() {
+  const w = canvas.clientWidth,
+   h = canvas.clientHeight;
+  const dark = cairnScheme().scheme === 'dark';
+  if (!w || !h) return;
+  // The default canvas already has dimensions before anything is drawn.
+  const key = [w, h, dark, mobile()].join('/');
+  if (key === paintedKey) return;
+  const m = mobile(),
+   scale = Math.min(2, 3200 / w);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  const c = canvas.getContext('2d', { willReadFrequently: true });
+  if (!c) return;
+  c.scale(scale, scale);
+  let seed = 95828;
+  function r() {
+   seed = (seed * 16807) % 2147483647;
+   return seed / 2147483647;
+  }
+  const H = m ? h - 62 : h - 20,
+   Y = (v) => h - H + H * v,
+   X = (v) => v * w;
+  function poly(points, col) {
+   c.beginPath();
+   for (const [x, y] of points) c.lineTo(x, y);
+   c.closePath();
+   c.fillStyle = col;
+   c.fill();
+  }
+  function oval(x, y, a, b, col) {
+   c.beginPath();
+   c.ellipse(x, y, a, b, 0, 0, Math.PI * 2);
+   c.fillStyle = col;
+   c.fill();
+  }
+  function grad(y, z, ...colors) {
+   let g = c.createLinearGradient(0, y, 0, z);
+   colors.forEach((col, i) => g.addColorStop(i / (colors.length - 1), col));
+   return g;
+  }
+  function rect(x, y, a, b, col) {
+   c.fillStyle = col;
+   c.fillRect(x, y, a, b);
+  }
+  let sx = w * (m ? 0.66 : 0.641),
+   sy = Y(0.383),
+   sr = H * (m ? 0.096 : 0.107);
+  rect(
+   0,
+   0,
+   w,
+   h,
+   dark
+    ? grad(0, Y(0.6), '#102738', '#29536b', '#879594')
+    : grad(0, Y(0.58), '#94d8d1', '#f1edbc', '#ffc477'),
+  );
+  let glow = c.createRadialGradient(sx, sy, sr / 2, sx, sy, H * 0.91);
+  glow.addColorStop(0, dark ? '#d5ede575' : '#ffed98');
+  glow.addColorStop(1, dark ? '#c9fff100' : '#ffd78c00');
+  rect(0, 0, w, h, glow);
+  if (dark) for (let i = 0; i < 190; i++) oval(r() * w, r() * sy, 0.3 + r() * 0.75, 0.65, '#ffffe1ad');
+  oval(sx, sy, sr, sr, dark ? '#f1fffc' : '#fffde1');
+  for (let i = 0; i < 24; i++) {
+   let x = r() * w,
+    y = Y(0.22 + r() * 0.24),
+    a = (r() * 0.13 + 0.02) * w;
+   for (let j = 0; j < 5; j++) {
+    let dx = r() * a,
+     dy = r() * 8;
+    poly(
+     [
+      [x + dx, y + dy],
+      [x + dx + a * r(), y + dy - r() * 4],
+      [x + dx + a, y + dy + 1],
+      [x + dx + a * 0.44, y + dy + 1.2],
+     ],
+     dark ? '#dfede615' : '#fffede68',
+    );
+   }
+  }
+  const pick = (a, b) => (dark ? b : a);
+  function edge(arr, rough = 1) {
+   let out = [];
+   function branch(x, y, u, v) {
+    if (u - x < 2) {
+     out.push([x, y]);
+     return;
+    }
+    let t = 0.37 + r() * 0.26,
+     mid = x + (u - x) * t,
+     dy = (r() - 0.5) * Math.pow(u - x, 0.63) * rough;
+    branch(x, y, mid, y + (v - y) * t + dy);
+    branch(mid, y + (v - y) * t + dy, u, v);
+   }
+   for (let i = 1; i < arr.length; i++) {
+    const [x, y] = arr[i - 1],
+     [u, v] = arr[i];
+    branch(X(x), Y(y), X(u), Y(v));
+   }
+   out.push([w, Y(arr.at(-1)[1])]);
+   return out;
+  }
+  function hills(arr, fill, rough = 1) {
+   let a = edge(arr, rough);
+   poly([...a, [w, h], [0, h]], fill);
+   return a;
+  }
+  hills(
+   [
+    [0, 0.4],
+    [0.1, 0.32],
+    [0.29, 0.5],
+    [0.39, 0.36],
+    [0.43, 0.41],
+    [0.472, 0.32],
+    [0.56, 0.45],
+    [0.61, 0.49],
+    [0.705, 0.37],
+    [0.73, 0.41],
+    [0.82, 0.31],
+    [1, 0.42],
+   ],
+   pick('#e0b374', '#6f8796'),
+   1.3,
+  );
+  hills(
+   [
+    [0, 0.41],
+    [0.12, 0.46],
+    [0.23, 0.32],
+    [0.39, 0.48],
+    [0.43, 0.43],
+    [0.51, 0.51],
+    [0.56, 0.49],
+    [0.62, 0.53],
+    [0.74, 0.4],
+    [0.83, 0.47],
+    [1, 0.3],
+   ],
+   pick('#c69561', '#557080'),
+   1.1,
+  );
+  function mountain(pts, shadow, light, snow, dir = 1) {
+   let path = hills(pts, shadow, 1.28);
+   c.save();
+   c.clip();
+   for (let i = 0; i < path.length - 1; ) {
+    let end = Math.min(path.length - 1, i + 1 + Math.floor(r() * 8)),
+     [x, y] = path[i],
+     [u, v] = path[end];
+    let drop = H * (0.07 + r() * 0.39),
+     run = dir * drop * (0.22 + r() * 1.46),
+     mid = (x + u) / 2;
+    const side = (v - y) * dir > 0;
+    poly(
+     [
+      ...path.slice(i, end + 1),
+      [u + run * 0.48, v + drop * 0.44],
+      [u + run * 0.4, v + drop * 0.46],
+      [mid + run, y + drop],
+      [x + run * 0.56, y + drop * 0.61],
+      [x + run * 0.36, y + drop * 0.33],
+     ],
+     side ? light : shadow,
+    );
+    if (y < Y(0.405) && r() > 0.18) {
+     let a = Math.max(3, (Y(0.47) - y) * r() * (side ? 1 : 0.4));
+     poly(
+      [
+       [x, y],
+       [u, v],
+       [u + dir * a * 0.8, v + a * 0.67],
+       [u + dir * a * 0.32, v + a * 0.38],
+       [mid + dir * a, y + a],
+       [x + dir * a * 0.28, y + a * 0.36],
+       [x + dir * a * 0.2, y + a * 0.44],
+      ],
+      snow,
+     );
+    }
+    i = end;
+   }
+   c.restore();
+  }
+  mountain(
+   [
+    [0, 0.38],
+    [0.068, 0.31],
+    [0.115, 0.36],
+    [0.158, 0.275],
+    [0.21, 0.38],
+    [0.27, 0.239],
+    [0.29, 0.29],
+    [0.31, 0.302],
+    [0.35, 0.416],
+    [0.39, 0.45],
+    [0.423, 0.405],
+    [0.51, 0.555],
+    [0.58, 0.59],
+    [0.7, 0.65],
+    [1, 0.6],
+   ],
+   pick('#437c77', '#294e63'),
+   pick('#93ae82', '#527581'),
+   pick('#ffedb4', '#b9d3ce'),
+  );
+  mountain(
+   [
+    [0, 0.69],
+    [0.44, 0.65],
+    [0.587, 0.59],
+    [0.69, 0.472],
+    [0.735, 0.354],
+    [0.766, 0.38],
+    [0.83, 0.246],
+    [0.855, 0.312],
+    [0.87, 0.304],
+    [0.931, 0.423],
+    [1, 0.31],
+   ],
+   pick('#3e736e', '#254c5d'),
+   pick('#9aae7e', '#456877'),
+   pick('#ffe8ad', '#c3dfd7'),
+   -1,
+  );
+  hills(
+   [
+    [0, 0.32],
+    [0.13, 0.45],
+    [0.24, 0.408],
+    [0.33, 0.49],
+    [0.43, 0.55],
+    [0.49, 0.525],
+    [0.55, 0.58],
+    [0.63, 0.61],
+    [0.715, 0.475],
+    [0.76, 0.49],
+    [0.86, 0.39],
+    [0.9, 0.46],
+    [1, 0.38],
+   ],
+   pick('#579180', '#295566'),
+   0.72,
+  );
+  hills(
+   [
+    [0, 0.41],
+    [0.15, 0.49],
+    [0.3, 0.53],
+    [0.41, 0.6],
+    [0.49, 0.59],
+    [0.55, 0.63],
+    [0.59, 0.65],
+    [0.68, 0.57],
+    [0.755, 0.53],
+    [0.78, 0.54],
+    [0.98, 0.4],
+    [1, 0.4],
+   ],
+   pick('#77a277', '#376475'),
+   0.6,
+  );
+  rect(
+   0,
+   Y(0.639),
+   w,
+   H * 0.36,
+   grad(Y(0.64), Y(0.8), pick('#f7df98', '#81a8ac'), pick('#5bb4a4', '#245066')),
+  );
+  for (let i = 0; i < 210; i++)
+   rect(
+    sx + (r() - 0.5) * w * 0.52,
+    Y(0.64 + r() * 0.155),
+    3 + r() * w * 0.04,
+    0.3 + r() * 1.3,
+    pick('#fff1af9c', '#b0d4d979'),
+   );
+  function pine(x, y, a, col) {
+   let b = a * (0.14 + r() * 0.115);
+   rect(x - a * 0.013, y - a, a * 0.022, a, col);
+   let steps = 6 + Math.floor(a / 20);
+   for (let i = 1; i <= steps; i++) {
+    let t = i / steps,
+     yy = y - a + a * t * 0.93;
+    for (let side of [-1, 1]) {
+     let u = side * b * (0.14 + t * 0.88) * (0.55 + r() * 0.67);
+     poly(
+      [
+       [x, yy - a * 0.17],
+       [x + u * 0.42, yy - a * 0.064],
+       [x + u * 0.67, yy - a * 0.046],
+       [x + u * 0.59, yy - a * 0.042],
+       [x + u * 0.83, yy - a * 0.018],
+       [x + u * 0.73, yy - a * 0.018],
+       [x + u, yy + a * 0.025],
+       [x + u * 0.64, yy + a * 0.006],
+       [x + u * 0.7, yy + a * 0.027],
+       [x + u * 0.27, yy],
+       [x, yy + a * 0.04],
+      ],
+      col,
+     );
+    }
+   }
+  }
+  function forest(arr, col, size, density) {
+   let path = hills(arr, col, 0.48);
+   for (let i = 0; i < path.length; i += density) {
+    let [x, y] = path[i];
+    pine(x, y + 2, size * (0.24 + r() * 0.84), col);
+   }
+  }
+  forest(
+   [
+    [0, 0.37],
+    [0.09, 0.49],
+    [0.195, 0.53],
+    [0.276, 0.58],
+    [0.335, 0.56],
+    [0.42, 0.63],
+    [0.56, 0.672],
+    [0.63, 0.74],
+    [0.705, 0.646],
+    [0.78, 0.605],
+    [0.84, 0.524],
+    [1, 0.47],
+   ],
+   pick('#287864', '#1d4656'),
+   10,
+   2,
+  );
+  forest(
+   [
+    [0, 0.45],
+    [0.11, 0.51],
+    [0.23, 0.61],
+    [0.302, 0.59],
+    [0.38, 0.68],
+    [0.51, 0.69],
+    [0.59, 0.76],
+    [0.651, 0.74],
+    [0.73, 0.665],
+    [0.8, 0.636],
+    [0.92, 0.56],
+    [1, 0.5],
+   ],
+   pick('#11634f', '#173c4c'),
+   19,
+   2,
+  );
+  forest(
+   [
+    [0, 0.52],
+    [0.12, 0.595],
+    [0.19, 0.623],
+    [0.26, 0.684],
+    [0.33, 0.66],
+    [0.42, 0.72],
+    [0.563, 0.795],
+    [0.63, 0.812],
+    [0.74, 0.7],
+    [0.88, 0.633],
+    [1, 0.5],
+   ],
+   pick('#0a4e41', '#123342'),
+   28,
+   3,
+  );
+  let base = pick('#073c33', '#0c2935');
+  forest(
+   [
+    [0, 0.6],
+    [0.12, 0.638],
+    [0.24, 0.704],
+    [0.35, 0.748],
+    [0.45, 0.752],
+    [0.56, 0.795],
+    [0.66, 0.812],
+    [0.73, 0.763],
+    [0.85, 0.71],
+    [0.93, 0.61],
+    [1, 0.55],
+   ],
+   base,
+   17,
+   2,
+  );
+  for (let i = 0; i < 140; i++) {
+   let d = r() * 0.18,
+    x = (r() < 0.5 ? d : 1 - d) * w;
+   pine(x, Y(0.74 + r() * 0.19), H * (0.15 + 0.37 * r()) * (1 - d * 4.6), base);
+  }
+  for (let s of [0, 1])
+   for (let i = 0; i < 29; i++) {
+    let d = r() * 0.097,
+     x = Math.abs(s - d) * w;
+    pine(x, Y(0.97), H * (0.25 + r() * 0.23) * (1 - d * 6.2), pick('#052f2b', '#081f2a'));
+   }
+  rect(0, Y(0.73), w, H * 0.27, grad(Y(0.73), h, '#042d2900', pick('#062f2b', '#091e29')));
+  for (let side of [0, 1])
+   for (let [x, a] of [
+    [0.004, 0.67],
+    [0.027, 0.49],
+    [0.043, 0.56],
+    [0.066, 0.39],
+    [0.084, 0.44],
+    [0.115, 0.31],
+   ]) {
+    pine(Math.abs(side - x) * w, Y(0.99), H * a * (0.94 + r() * 0.17), pick('#062f2b', '#091e29'));
+   }
+  for (let i = 0; i < 5; i++) {
+   let x = sx - H * 0.38 + i * H * 0.036,
+    y = sy - H * 0.05 - Math.sin(i * 1.1) * 6 + i * 1.8,
+    a = 2 + r() * 4;
+   c.beginPath();
+   c.moveTo(x - a, y - 2);
+   c.quadraticCurveTo(x - a * 0.35, y - 2, x, y);
+   c.quadraticCurveTo(x + a * 0.35, y - 3, x + a, y - 3);
+   c.lineWidth = 1.25;
+   c.strokeStyle = pick('#635e39', '#173346');
+   c.stroke();
+  }
+  let im = c.getImageData(0, 0, canvas.width, canvas.height),
+   data = im.data;
+  for (let i = 0; i < data.length; i += 4) {
+   let n = (r() + r() - 1) * 17;
+   data[i] += n;
+   data[i + 1] += n;
+   data[i + 2] += n;
+  }
+  c.putImageData(im, 0, 0);
+  paintedKey = key;
+ }
+ // Grain and trees are expensive. While resizing, keep displaying the last
+ // frame until the new canvas dimensions settle.
+ let timer;
+ function redraw() {
+  clearTimeout(timer);
+  timer = setTimeout(paint, 120);
+ }
+ paint();
+ new ResizeObserver(redraw).observe(canvas);
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+ new MutationObserver(redraw).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 })();

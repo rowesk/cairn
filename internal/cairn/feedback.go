@@ -104,7 +104,7 @@ func (s *Server) renderProblem(w http.ResponseWriter, status int, p problem, vis
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Content-Type-Options", "nosniff")
 	// frame-ancestors 'self' lets a report frame show why its content is gone.
-	h.Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; form-action 'none'; frame-ancestors 'self'; base-uri 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self'; form-action 'none'; frame-ancestors 'self'; base-uri 'none'")
 	w.WriteHeader(status)
 	_ = errorView.Execute(w, d)
 }

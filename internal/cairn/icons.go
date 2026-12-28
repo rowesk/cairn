@@ -50,7 +50,7 @@ func init() {
 		"start_url":        "/",
 		"scope":            "/",
 		"display":          "standalone",
-		"background_color": "#eef2f5",
+		"background_color": "#fbfbf6",
 		"theme_color":      "#29485f",
 		"icons": []manifestIcon{
 			{iconURL[192], "192x192", "image/png", "any"},

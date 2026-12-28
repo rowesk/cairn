@@ -11,21 +11,22 @@
 {{- define "main-class" -}}editor-workspace{{end}}
 
 {{- define "main" -}}
-<form method="post" action="{{.Action}}" id="editor-form" class="editor" novalidate{{if .Editing}} data-page="{{.Page}}" data-draft-base="{{.DraftBase}}" data-draft-key="{{.DraftKey}}"{{end}}>
+<form method="post" action="{{.Action}}" id="editor-form" class="editor" novalidate{{if .Editing}} data-page="{{.Page}}" data-draft-base="{{.DraftBase}}"{{end}}{{if .DraftKey}} data-draft-key="{{.DraftKey}}"{{end}}>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 {{if .Editing}}<input type="hidden" name="share_version" value="{{.ShareVersion}}">{{end}}
 <div class="editor-toolbar">
-<h1>{{if .Editing}}Edit page{{else}}New page{{end}}</h1>
+<h1>{{if .Editing}}Edit page{{else if eq .DraftKey "sample"}}Sample page{{else}}New page{{end}}</h1>
 <div class="editor-actions">
 <div class="mode-switch" role="group" aria-label="View">
 <button type="button" class="mode" id="write-button" aria-pressed="true" aria-keyshortcuts="Meta+P Control+P" hidden>Write</button>
-<button class="mode" id="preview-button" formaction="{{.Action}}?preview=1" formtarget="editor-preview" formnovalidate aria-keyshortcuts="Meta+P Control+P">Preview</button>
+<button class="mode" id="preview-button" formaction="?preview=1" formtarget="editor-preview" formnovalidate aria-keyshortcuts="Meta+P Control+P">Preview</button>
 <button type="button" class="mode" id="split-button" aria-pressed="false" hidden>Side by side</button>
 </div>
 <button type="button" class="access-trigger" id="access-trigger" popovertarget="sharing-panel" aria-label="Page access and link name" aria-describedby="save-access" aria-expanded="false">
 <span id="access-private-icon"{{if .Shared}} hidden{{end}}>{{icon "lock"}}</span>
-<span id="access-public-icon"{{if not .Shared}} hidden{{end}}>{{icon "link"}}</span>
-<span id="access-label">{{if .Shared}}Shared{{else}}Private{{end}}</span>
+<span id="access-public-icon"{{if or (not .Shared) .Protect}} hidden{{end}}>{{icon "link"}}</span>
+<span id="access-protected-icon"{{if not .Protect}} hidden{{end}}>{{icon "key"}}</span>
+<span id="access-label">{{if .Protect}}Password{{else if .Shared}}Shared{{else}}Private{{end}}</span>
 {{icon "chevron"}}
 </button>
 <button id="save-button" aria-keyshortcuts="Meta+S Control+S"><span id="save-label">Save<span class="save-rest" id="save-rest">{{if .Editing}} changes{{else if .Shared}} &amp; share{{else}} page{{end}}</span></span></button>
@@ -36,6 +37,7 @@
 <h2 id="sharing-title">Page access</h2>
 <button type="button" class="close" popovertarget="sharing-panel" popovertargetaction="hide" aria-label="Close page access">{{icon "close"}}</button>
 </div>
+<p class="access-hint">Saving the page also saves your access choice. Preview leaves access unchanged.</p>
 <fieldset class="access-choices">
 <legend class="sr-only">Who can open this page</legend>
 <label class="access-choice">
@@ -50,12 +52,12 @@
 </label>
 <label class="access-choice">
 <input type="radio" name="access" value="protected"{{if .Protect}} checked{{end}}{{if and (not .CanProtect) (not .Protected)}} disabled{{end}}>
-<span>{{icon "lock"}}</span>
+<span>{{icon "key"}}</span>
 <span><strong>Shared with a password</strong><small>{{if or .CanProtect .Protected}}Visitors need the password to read it.{{else}}Password protection needs an HTTPS public address.{{end}}</small></span>
 </label>
 </fieldset>
 <div class="field editor-password" id="editor-password-field">
-<label for="editor-password">Password</label>
+<label class="field-label" for="editor-password">Password</label>
 <input type="password" id="editor-password" name="password" autocomplete="new-password" aria-describedby="editor-password-help{{if .Errors.password}} editor-password-error{{end}}"{{if .Errors.password}} aria-invalid="true"{{end}}>
 <p class="field-help" id="editor-password-help">{{if .Protected}}Leave blank to keep the current password in protected mode.{{else}}For Shared with a password, enter at least 8 characters.{{end}}</p>
 {{with .Errors.password}}<p class="field-error" id="editor-password-error" role="alert">{{icon "alert"}}<span>{{.}}</span></p>{{end}}
@@ -82,16 +84,16 @@
 <label class="sr-only" for="markdown">Markdown</label>
 <div class="markdown-field" id="markdown-field">
 <div class="markdown-highlight" id="markdown-highlight" aria-hidden="true"></div>
-<textarea id="markdown" name="markdown" class="markdown-canvas" placeholder="Start writing. A thought, a plan, something worth keeping…" spellcheck="true" aria-describedby="{{if .Errors.markdown}}markdown-error {{end}}writing-hint"{{if .Errors.markdown}} aria-invalid="true"{{if not .Errors.title}} autofocus{{end}}{{end}}>{{.Markdown}}</textarea>
+<textarea id="markdown" name="markdown" class="markdown-canvas" placeholder="Write in Markdown or paste an image…" spellcheck="true" aria-describedby="{{if .Errors.markdown}}markdown-error {{end}}writing-hint"{{if .Errors.markdown}} aria-invalid="true"{{if not .Errors.title}} autofocus{{end}}{{end}}>{{.Markdown}}</textarea>
 </div>
 <p class="field-error editor-field-error" id="markdown-error"{{if .Errors.markdown}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.markdown}}</span></p>
 <footer class="editor-foot">
-<p id="writing-hint"><span id="save-access">Markdown · {{if .Protect}}Shared with a password{{else if .Shared}}Shared{{else}}Private{{end}}{{if not .Editing}} when saved{{end}}</span></p>
+<p id="writing-hint"><span id="save-access">Markdown · {{if .Protect}}Shared with a password{{else if .Shared}}Shared{{else}}Private{{end}} when saved</span></p>
 <button type="button" class="text-button help-button" popovertarget="format-help">{{icon "help"}}Formatting help</button>
 </footer>
 </div>
 <section class="editor-preview-section" id="preview-section" aria-labelledby="preview-heading">
-<div class="preview-label"><h2 id="preview-heading" class="sr-only">Preview</h2><p class="preview-title" id="preview-title" aria-hidden="true"></p></div>
+<div class="preview-label"><h2 id="preview-heading">{{icon "lock"}}Draft preview</h2><p class="preview-title" id="preview-title" aria-hidden="true"></p></div>
 <iframe name="editor-preview" id="editor-preview" title="Preview of the page" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
 </section>
 </div>

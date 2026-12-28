@@ -190,7 +190,10 @@ func pageView(name, source string, funcs template.FuncMap) *template.Template {
 	return template.Must(t.New(name).Parse(source))
 }
 
-var libraryView = pageView("library", libraryHTML, nil)
+//go:embed ui/palette.html
+var paletteHTML string
+
+var libraryView = pageView("library", libraryHTML+paletteHTML, nil)
 
 //go:embed ui/import.html
 var importHTML string
@@ -219,5 +222,5 @@ var passwordView = pageView("password", passwordHTML, nil)
 func formPageHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "same-origin")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src data: 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 }

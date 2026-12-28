@@ -562,3 +562,29 @@
   history.replaceState(null, '', url.pathname + url.search + url.hash);
  }
 })();
+
+// The links work as native anchors. Keep the desktop index in step while
+// scrolling, including the last section when it cannot reach the top.
+(() => {
+ const links = [...document.querySelectorAll('.settings-index a')];
+ const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+ let current, queued = false;
+ const update = () => {
+  queued = false;
+  const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+  const section = end ? sections.length - 1 : sections.findLastIndex(el => el.getBoundingClientRect().top <= 48);
+  const next = links[Math.max(0, section)];
+  if (next === current) return;
+  current?.removeAttribute('aria-current');
+  next.setAttribute('aria-current', 'location');
+  current = next;
+ };
+ const schedule = () => {
+  if (!queued) requestAnimationFrame(update);
+  queued = true;
+ };
+ addEventListener('scroll', schedule, {passive: true});
+ addEventListener('resize', schedule);
+ new ResizeObserver(schedule).observe(document.querySelector('.settings-content'));
+ update();
+})();

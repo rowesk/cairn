@@ -179,10 +179,10 @@ Publish privately by default. Set `share_enabled` to `true` on `POST /api/pages`
 
 ## Files and links in the library
 
-Pages, Files and Links have separate tabs, each with Shared and Archive filters. Search stays in the selected tab. When it finds no matches there, Cairn offers links to matches in other tabs or the archive.
+The library opens with every type together, grouped by date. Use **All types** to filter by Pages, HTML, Files, Images, Video or Links. Combine these filters with Starred and Shared. Press / to search this list, or ⌘K or Ctrl+K to search across the library. The archive keeps its own list.
 
 File pages show previews for images, PDFs, video and audio. Copy direct link copies the stored file address, such as `/abc.pdf`. HTML imports up to 25 MiB remain report pages and also have direct `.html` addresses. Larger HTML uploads become file pages. Direct HTML and SVG use a sandbox without `allow-same-origin`, with network connections and form submissions blocked. Download always keeps the original bytes.
 
-New link in the Links tab takes a target URL and optional link name. Cairn accepts HTTP and HTTPS targets, refuses credentials and local public link paths, and never fetches the target. With public sharing configured, **Create and share link** starts the redirect immediately. Otherwise, **Save private link** keeps it in your library. Open a link in the private library to edit its target, copy its public address, stop sharing, archive or delete it. Links have no passwords. Archiving keeps their public redirects working; stopping sharing returns 404 publicly.
+**Add link** in the command palette or the New page menu takes a target URL and optional link name. Cairn accepts HTTP and HTTPS targets, refuses credentials and local public link paths, and never fetches the target. With public sharing configured, **Create and share link** starts the redirect immediately. Otherwise, **Save private link** keeps it in your library. Open a link in the private library to edit its target, copy its public address, stop sharing, archive or delete it. Links have no passwords. Archiving keeps their public redirects working; stopping sharing returns 404 publicly.
 
 Settings includes Storage, with total stored bytes, pages, files, everything else, free disk space and the ten largest files. Archived files still use space. The figures count stored bytes rather than filesystem allocation blocks.

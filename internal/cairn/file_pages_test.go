@@ -167,7 +167,10 @@ func TestFilePageAPIPublishReadAndDownload(t *testing.T) {
 	if code != 200 || !bytes.Equal(got, data) || h.Get("Content-Type") != "application/octet-stream" || h.Get("Content-Disposition") != `attachment; filename="Q3 numbers.xlsx"` {
 		t.Fatalf("download: %d %v len=%d", code, h, len(got))
 	}
-	if _, _, pages := request(t, srv, "GET", "/", nil, ""); strings.Contains(string(pages), `data-slug="q3"`) {
+	if _, _, all := request(t, srv, "GET", "/", nil, ""); !strings.Contains(string(all), `data-slug="q3"`) {
+		t.Fatal("file missing from unified library")
+	}
+	if _, _, pages := request(t, srv, "GET", "/?kind=pages", nil, ""); strings.Contains(string(pages), `data-slug="q3"`) {
 		t.Fatal("file appears under Pages")
 	}
 	_, _, list := request(t, srv, "GET", "/?kind=files", nil, "")

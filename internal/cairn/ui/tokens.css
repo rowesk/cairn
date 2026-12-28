@@ -4,9 +4,8 @@
  *
  * Four themes, chosen in Settings and set on <html data-theme>:
  *
- *   cairn       Tide by day: blue-grey paper and the Blue Hour cover.
- *   dark        Tide at night: the same family on deep blue-grey, lighter
- *               surfaces rising towards you, the cover still a blue band.
+ *   cairn       Traverse by day, forest ink on warm ivory.
+ *   dark        Traverse at night, pale type on deep blue-green.
  *   minimal     Black on white, hairlines, no web font. Light only.
  *   futuristic  Midnight indigo with violet actions, reports included.
  *
@@ -19,6 +18,32 @@
  * [data-preset], so a sample always matches its theme.
  */
 
+/* The variable fonts are Latin subsets. Let the device supply other scripts. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(hanken-grotesk.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(bricolage-grotesque.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url(source-serif-4.woff2) format('woff2');
+}
+
+/* Futuristic and the illustrated public homepage retain DM Sans. */
 @font-face {
   font-family: 'DM Sans';
   font-style: normal;
@@ -43,60 +68,73 @@
   src: url(dm-sans-600.woff2) format('woff2');
 }
 
+/* Both preview cards keep Traverse type when the app uses Futuristic. */
+:root,
+[data-preset="cairn"],
+[data-preset="dark"] {
+  --font-ui: 'Hanken Grotesk', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', var(--font-ui);
+  --font-prose: 'Source Serif 4', Georgia, serif;
+  --weight-ui: 500;
+  --weight-button: 650;
+  --weight-heading: 720;
+  --weight-brand: 800;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
 /* Cairn, the default. */
 :root,
 [data-preset="cairn"] {
   color-scheme: light;
 
-  /* Type families */
-  --font-ui: 'DM Sans', sans-serif;
-  --font-display: var(--font-ui);
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-
   /* Surfaces, from the page up */
-  --bg: #eef2f5;
-  --paper: #fcfdfe;
-  --line: #d5dfe6;
-  --field-line: #74899b;
-  --table-bg: #f6f9fb;
-  --hover-bg: #f0f5fa;
-  --selected-bg: #dce6ee;
-  --control-bg: #e3ecf4;
-  --badge-bg: #edf2f6;
-  --icon-bg: #e3eaf0;
-  --avatar-bg: #e9eff4;
+  --bg: #fbfbf6;
+  --paper: #fffefa;
+  --line: #dae3da;
+  --field-line: #73877c;
+  --table-bg: #f5f7f0;
+  --hover-bg: #edf3eb;
+  --selected-bg: #e5eee4;
+  --control-bg: #e5eee4;
+  --badge-bg: #edf3eb;
+  --icon-bg: #e5eee4;
+  --avatar-bg: #e5eee4;
   --avatar-ring: transparent;
 
   /* Text */
-  --ink: #253b4c;
-  --muted: #52697c;
-  --selected-ink: #254e72;
-  --icon-ink: #547188;
-  --avatar-ink: #42627a;
+  --ink: #123a32;
+  --muted: #586d65;
+  --selected-ink: #114c3a;
+  --icon-ink: #49685c;
+  --avatar-ink: #355e4f;
 
   /* Actions and focus */
-  --accent: #315c83;
-  --accent-hover: #254966;
-  --on-accent: #fff;
-  --button-divider: #7795ae;
-  --focus: #315c83;
+  --accent: #114c3a;
+  --accent-hover: #0b392e;
+  --on-accent: #fffdf0;
+  --button-divider: #729783;
+  --focus: #188368;
+  --wash: #e5eee4;
+  --hot: #b94c18;
+  --capstone: #df692d;
+  --star: #e89829;
 
   /* Status */
-  --success-bg: #e4eee8;
-  --success-ink: #356249;
-  --error-bg: #f9e9e6;
-  --error-ink: #803735;
-  --warning-ink: #94600a;
-  --danger-bg: #9b3e42;
+  --success-bg: #e2f0e5;
+  --success-ink: #216147;
+  --error-bg: #fae9df;
+  --error-ink: #893423;
+  --warning-ink: #874f0e;
+  --danger-bg: #9b372e;
   --on-danger: #fff;
 
   /* Reader cover */
-  --cover: #29485f;
-  --cover-ink: #f2f6f8;
-  --cover-muted: #d7e3ec;
-  --cover-button: #f1f5f8;
-  --cover-button-ink: #29485f;
-  --cover-focus: #b8d4e8;
+  --cover: #103c34;
+  --cover-ink: #fffdf0;
+  --cover-muted: #c9ded0;
+  --cover-button: #e5eee4;
+  --cover-button-ink: #114c3a;
+  --cover-focus: #ffca98;
 
   /* The report frame before the report paints, and the contents rail's
      colours until the report says what it uses. */
@@ -126,25 +164,29 @@
   --tint-6-ink: #4e4482;
 
   /* Browser surfaces */
-  --selection: #c9dceb;
-  --scrollbar: #8da4b5;
-  --backdrop: #253b4c40;
+  --selection: #b2dcc0;
+  --scrollbar: #73877c;
+  --backdrop: #10302540;
 
   /* Elevation: three shadows, from the resting sheet to modal dialogs */
-  --shadow-sheet: 0 12px 36px #344e6010;
-  --shadow-float: 0 12px 32px #253b4c26;
-  --shadow-modal: 0 18px 48px #253b4c40;
+  --shadow-sheet: 0 3px 14px #0b2a240a;
+  --shadow-float: 0 12px 48px #0b2a242b, 0 2px 8px #0b2a2414;
+  --shadow-modal: 0 16px 54px #0b2a2433, 0 3px 10px #0b2a2414;
 
   /* Corners */
   --radius-mark: 4px;
-  --radius-control: 7px;
-  --radius-menu: 10px;
+  --radius-control: 9px;
+  --radius-menu: 11px;
   --radius-panel: 14px;
   --radius-round: 50%;
 }
 
 :root {
- --file-label-size:12px; --file-icon-size:72px; --file-icon-small:56px; --file-icon-row:52px;
+  --file-label-size: 12px;
+  --file-icon-size: 72px;
+  --file-icon-small: 56px;
+  --file-icon-row: 52px;
+
   /* Type scale: eight steps, never below 12px, in rem so text follows the
      reader's own font size. */
   --text-meta: 0.75rem;      /* 12px dates, counts, badges, captions */
@@ -152,9 +194,10 @@
   --text-body: 0.9375rem;    /* 15px body copy, list titles, inputs */
   --text-lead: 1.0625rem;    /* 17px writing canvas, panel titles */
   --text-heading: 1.25rem;   /* 20px section and dialog headings */
-  --text-title: 1.625rem;    /* 26px compact page titles, the wordmark */
+  --text-title: 1.625rem;    /* 26px compact page titles */
   --text-headline: 2.125rem; /* 34px page headings */
-  --text-display: 2.625rem;  /* 42px the library heading */
+  --text-display: 2.625rem;  /* 42px large titles */
+  --text-brand: 2.0625rem;  /* 33px wordmark */
 
   /* Form fields: the body size, and the lead size on touch screens, where
      iOS zooms into any field under 16px. */
@@ -191,36 +234,34 @@
 
 @media (pointer: coarse) {
   :root {
- --file-label-size:12px; --file-icon-size:72px; --file-icon-small:56px; --file-icon-row:52px;
     --target: 44px;
     --text-field: var(--text-lead);
   }
 }
 
-/* Dark: Tide at night. Surfaces get lighter as they rise, shadows give way
-   to a faint edge, and the action colour turns to a pale steel blue that
-   reads on every surface. The page matches the paper of a dark report. */
+/* Dark and System share Traverse's night palette. The report frame
+   keeps its own paper, ink and accent in both modes. */
 :root[data-theme="dark"],
 [data-preset="dark"] {
   color-scheme: dark;
 
-  --bg: #111b22;
-  --paper: #18232a;
-  --line: #2d3940;
-  --field-line: #617581;
-  --table-bg: #151f25;
-  --hover-bg: #1f2c34;
-  --selected-bg: #223b4a;
-  --control-bg: #23333c;
-  --badge-bg: #233037;
-  --icon-bg: #28363f;
-  --avatar-bg: #273944;
+  --bg: #0e2425;
+  --paper: #193233;
+  --line: #2b4646;
+  --field-line: #819f97;
+  --table-bg: #142c2d;
+  --hover-bg: #1c3938;
+  --selected-bg: #203d3b;
+  --control-bg: #203d3b;
+  --badge-bg: #203d3b;
+  --icon-bg: #244341;
+  --avatar-bg: #284843;
 
-  --ink: #e0e7ec;
-  --muted: #a1b1ba;
-  --selected-ink: #d7ebfa;
-  --icon-ink: #a7c2d5;
-  --avatar-ink: #c9dae7;
+  --ink: #ecf4de;
+  --muted: #aac3bb;
+  --selected-ink: #b0e1bc;
+  --icon-ink: #adcac2;
+  --avatar-ink: #d5e9d9;
 
   /* Initials avatars: six tints, chosen by a hash of the author's name. */
   --tint-1-bg: #1f3a52;
@@ -236,26 +277,30 @@
   --tint-6-bg: #302b48;
   --tint-6-ink: #d4cdf6;
 
-  --accent: #92c0e8;
-  --accent-hover: #aed3f3;
-  --on-accent: #0c1a25;
-  --button-divider: #537693;
-  --focus: #92c0e8;
+  --accent: #b0e1bc;
+  --accent-hover: #d2efcd;
+  --on-accent: #12372f;
+  --button-divider: #477357;
+  --focus: #b4ebc5;
+  --wash: #203d3b;
+  --hot: #ffb17e;
+  --capstone: #ffb17e;
+  --star: #ffbb5e;
 
-  --success-bg: #1a3728;
+  --success-bg: #1d4338;
   --success-ink: #a0debc;
-  --error-bg: #482422;
-  --error-ink: #fbbbb5;
-  --warning-ink: #e8b45a;
-  --danger-bg: #bc504c;
+  --error-bg: #482824;
+  --error-ink: #ffc1ac;
+  --warning-ink: #ffbe81;
+  --danger-bg: #b54639;
   --on-danger: #fff;
 
-  --cover: #163549;
-  --cover-ink: #eaf1f6;
-  --cover-muted: #bed1df;
-  --cover-button: #2b495d;
-  --cover-button-ink: #eff4f8;
-  --cover-focus: #a1d1f4;
+  --cover: #0b2929;
+  --cover-ink: #ecf4de;
+  --cover-muted: #b7d3c7;
+  --cover-button: #214745;
+  --cover-button-ink: #ecf4de;
+  --cover-focus: #ffb17e;
 
   --frame-paper: #111b22;
   --frame-ink: #dde6ec;
@@ -263,38 +308,36 @@
   --fixed-inset: clamp(var(--space-2), 2.5vw, var(--space-7));
   --frame-ring-offset: 2px;
 
-  --selection: #30506c;
-  --scrollbar: #4f606d;
-  --backdrop: #04090d99;
+  --selection: #33594e;
+  --scrollbar: #819f97;
+  --backdrop: #04131299;
 
   --shadow-sheet: 0 0 0 1px #ffffff0d;
-  --shadow-float: 0 0 0 1px #ffffff14, 0 12px 32px #00000066;
-  --shadow-modal: 0 0 0 1px #ffffff14, 0 18px 48px #00000080;
+  --shadow-float: 0 15px 45px #0005;
+  --shadow-modal: 0 18px 48px #0008;
 }
 
-/* System: the Cairn block applies by day; this one by night. Keep it
-   identical to the Dark block above. */
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
 
-    --bg: #111b22;
-    --paper: #18232a;
-    --line: #2d3940;
-    --field-line: #617581;
-    --table-bg: #151f25;
-    --hover-bg: #1f2c34;
-    --selected-bg: #223b4a;
-    --control-bg: #23333c;
-    --badge-bg: #233037;
-    --icon-bg: #28363f;
-    --avatar-bg: #273944;
+    --bg: #0e2425;
+    --paper: #193233;
+    --line: #2b4646;
+    --field-line: #819f97;
+    --table-bg: #142c2d;
+    --hover-bg: #1c3938;
+    --selected-bg: #203d3b;
+    --control-bg: #203d3b;
+    --badge-bg: #203d3b;
+    --icon-bg: #244341;
+    --avatar-bg: #284843;
 
-    --ink: #e0e7ec;
-    --muted: #a1b1ba;
-    --selected-ink: #d7ebfa;
-    --icon-ink: #a7c2d5;
-    --avatar-ink: #c9dae7;
+    --ink: #ecf4de;
+    --muted: #aac3bb;
+    --selected-ink: #b0e1bc;
+    --icon-ink: #adcac2;
+    --avatar-ink: #d5e9d9;
 
     /* Initials avatars: six tints, chosen by a hash of the author's name. */
     --tint-1-bg: #1f3a52;
@@ -310,26 +353,30 @@
     --tint-6-bg: #302b48;
     --tint-6-ink: #d4cdf6;
 
-    --accent: #92c0e8;
-    --accent-hover: #aed3f3;
-    --on-accent: #0c1a25;
-    --button-divider: #537693;
-    --focus: #92c0e8;
+    --accent: #b0e1bc;
+    --accent-hover: #d2efcd;
+    --on-accent: #12372f;
+    --button-divider: #477357;
+    --focus: #b4ebc5;
+    --wash: #203d3b;
+    --hot: #ffb17e;
+    --capstone: #ffb17e;
+    --star: #ffbb5e;
 
-    --success-bg: #1a3728;
+    --success-bg: #1d4338;
     --success-ink: #a0debc;
-    --error-bg: #482422;
-    --error-ink: #fbbbb5;
-    --warning-ink: #e8b45a;
-    --danger-bg: #bc504c;
+    --error-bg: #482824;
+    --error-ink: #ffc1ac;
+    --warning-ink: #ffbe81;
+    --danger-bg: #b54639;
     --on-danger: #fff;
 
-    --cover: #163549;
-    --cover-ink: #eaf1f6;
-    --cover-muted: #bed1df;
-    --cover-button: #2b495d;
-    --cover-button-ink: #eff4f8;
-    --cover-focus: #a1d1f4;
+    --cover: #0b2929;
+    --cover-ink: #ecf4de;
+    --cover-muted: #b7d3c7;
+    --cover-button: #214745;
+    --cover-button-ink: #ecf4de;
+    --cover-focus: #ffb17e;
 
     --frame-paper: #111b22;
     --frame-ink: #dde6ec;
@@ -337,13 +384,13 @@
     --fixed-inset: clamp(var(--space-2), 2.5vw, var(--space-7));
     --frame-ring-offset: 2px;
 
-    --selection: #30506c;
-    --scrollbar: #4f606d;
-    --backdrop: #04090d99;
+    --selection: #33594e;
+    --scrollbar: #819f97;
+    --backdrop: #04131299;
 
     --shadow-sheet: 0 0 0 1px #ffffff0d;
-    --shadow-float: 0 0 0 1px #ffffff14, 0 12px 32px #00000066;
-    --shadow-modal: 0 0 0 1px #ffffff14, 0 18px 48px #00000080;
+    --shadow-float: 0 15px 45px #0005;
+    --shadow-modal: 0 18px 48px #0008;
   }
 }
 
@@ -355,6 +402,15 @@
   color-scheme: light;
   --font-ui: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-display: var(--font-ui);
+  --font-prose: Georgia, serif;
+  --weight-ui: 400;
+  --weight-button: 600;
+  --weight-heading: 600;
+  --weight-brand: 600;
+  --wash: #f2f2f2;
+  --hot: #111;
+  --capstone: currentColor;
+  --star: #111;
 
   --bg: #fff;
   --paper: #fff;
@@ -436,11 +492,20 @@
   color-scheme: dark;
   --font-ui: 'DM Sans', sans-serif;
   --font-display: 'Avenir Next', 'Century Gothic', 'DM Sans', sans-serif;
+  --font-prose: Georgia, serif;
+  --weight-ui: 400;
+  --weight-button: 500;
+  --weight-heading: 500;
+  --weight-brand: 600;
+  --wash: #292e42;
+  --hot: #ff9fb2;
+  --capstone: #bb9af7;
+  --star: #e0af68;
 
   --bg: #1a1b26;
   --paper: #24283b;
   --line: #414868;
-  --field-line: #737aa2;
+  --field-line: #7981a8;
   --table-bg: #202334;
   --hover-bg: #292e42;
   --selected-bg: #36334f;

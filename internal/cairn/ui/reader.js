@@ -26,6 +26,10 @@
  for(const button of document.querySelectorAll('[data-copy-link]')){
   button.hidden=false;
   button.addEventListener('click',async()=>{
+   if(body.hasAttribute('data-visitor-preview')){
+    announce('This is a private preview. Copy the visitor link from Manage after sharing.',false);
+    return;
+   }
    const link=button.dataset.copyLink?new URL(button.dataset.copyLink,location.href).href:url;
    const copied=await copy(button,link);
    clearTimeout(timers.get(button));
@@ -72,9 +76,21 @@
  let pending=false,shown=false,floating=false,sheet=null,opener=null,openedAt=0,menuFrom='cover',menuAt=0,width=innerWidth,flowing=true,growth=[],restore=null,positions=new Map(),starts=new Map(),active=null,lastView='',layout=null,returnTo=null;
  let wanted=null;try{wanted=decodeURIComponent(location.hash.slice(1));}catch{}
  if(!ids.has(wanted))wanted=null;
+ // A fresh document on Back can start shorter than the saved position. Wait
+ // for its report height before restoring. Cached pages keep native scrolling.
+ let resume=null;
+ if(menu&&frame){
+  if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&Number.isFinite(history.state?.readerY)){
+   resume=history.state.readerY;
+   wanted=null;
+  }
+  addEventListener('pagehide',()=>{
+   try{history.replaceState({...history.state,readerY:scrollY},'');}catch{}
+  });
+ }
  // A deep link follows the report's late layout shifts (fonts, images) until the reader scrolls.
  let settle=0;
- for(const type of ['wheel','touchstart','keydown'])addEventListener(type,()=>{wanted=null;},{passive:true,once:true});
+ for(const type of ['wheel','touchstart','keydown'])addEventListener(type,()=>{wanted=null;resume=null;},{passive:true,once:true});
 
  // The title in the bar opens page details; on a phone it shows the current section and opens the contents.
  const titleSheet=()=>phone.matches&&toc?'contents':'details';
@@ -244,11 +260,23 @@
   if(height>frame.offsetHeight+1&&growth.push(now)>20)return stopFlowing();
   frame.style.height=Math.max(200,Math.ceil(height))+'px';view.style.minHeight='';body.classList.add('flowing-report');settled();
   if(restore!==null){const top=(frame||view).getBoundingClientRect().top+scrollY;scrollTo(0,top+restore*frame.offsetHeight);restore=null;}
+  if(resume!==null){
+   scrollTo(0,resume);
+   if(scrollY>=resume-1)resume=null;
+  }
   lastView='';queue();
  }
  function jump(top,smooth){
   const target=(frame||view).getBoundingClientRect().top+scrollY+top-offset;
   scrollTo({top:Math.max(0,target),behavior:smooth&&!reduced.matches?'smooth':'auto'});
+ }
+ const passage=document.querySelector('[data-passage]');
+ if(passage&&frame&&body.classList.contains('is-owner')){
+  passage.hidden=false;
+  passage.addEventListener('click',()=>{
+   wanted=null;resume=null;
+   frame.contentWindow.postMessage({type:'cairn:passage',index:Number(passage.dataset.passage)},'*');
+  });
  }
  function goTo(id,smooth){if(flowing&&positions.has(id))jump(positions.get(id),smooth);else frame?.contentWindow?.postMessage({type:'cairn:go',id},'*');}
  // Heading positions must name the page's own contents, in their order, inside the report. Each may
@@ -276,7 +304,7 @@
  // What the report may say, and how often. Messages are coalesced to one of each kind a frame, so a
  // report that floods the reader only ever has its latest word taken. A scroll request must follow a
  // real click or key press inside the report, which activates the reader too.
- const latest=new Map();let draining=false,lastScroll=0;
+ const latest=new Map();let draining=false,lastScroll=-Infinity;
  const activated=()=>navigator.userActivation?navigator.userActivation.isActive:true;
  function take(){
   draining=false;
@@ -351,6 +379,138 @@
  window.addEventListener('resize',()=>{if(innerWidth!==width){width=innerWidth;measure();place();}syncTitle();fitTitle();lastView='';queue();});
  phone.addEventListener?.('change',()=>{closeSheet(false);syncTitle();});
 
+ // Only the owner has a More menu. The queue has no saved state and does
+ // no work until requested. A narrow screen uses the native modal focus trap.
+ function setupReadingQueue(trigger){
+  const drawer=document.querySelector('#reader-queue'),open=menu.querySelector('[data-open-queue]');
+  const search=drawer.querySelector('input'),items=drawer.querySelector('nav');
+  const status=drawer.querySelector('[role=status]'),retry=drawer.querySelector('.queue-retry');
+  const wide=matchMedia('(min-width: 1120px)');
+  const from=new URLSearchParams(drawer.dataset.from).get('in');
+  const query=new URLSearchParams(from).get('q')||'';
+  let request,timer;
+  function cancel(){
+   clearTimeout(timer);
+   request?.abort();
+   request=null;
+  }
+  function highlight(element,text,q){
+   const at=q?text.toLowerCase().indexOf(q.toLowerCase()):-1;
+   if(at<0){element.textContent=text;return;}
+   const match=document.createElement('mark');
+   match.textContent=text.slice(at,at+q.length);
+   element.append(text.slice(0,at),match,text.slice(at+q.length));
+  }
+  function row(item,q){
+   const link=document.createElement('a');
+   const href=new URL(item.href,location.origin);
+   if(href.origin!==location.origin)return;
+   link.href=href.href;
+   const current=item.slug===drawer.dataset.slug;
+   if(current)link.setAttribute('aria-current','page');
+   const title=document.createElement('strong'),meta=document.createElement('small');
+   highlight(title,item.title||item.slug,q);
+   meta.textContent=[current?'Reading now':'',item.agent,item.format||item.kind].filter(Boolean).join(' · ');
+   link.append(title);
+   if(item.excerpt){
+    const snippet=document.createElement('span');
+    highlight(snippet,item.excerpt,q);
+    link.append(snippet);
+   }
+   link.append(meta);
+   items.append(link);
+  }
+  async function load(){
+   cancel();
+   const q=search.value.trim(),controller=new AbortController();
+   request=controller;
+   retry.hidden=true;
+   status.textContent=q?'Searching…':'Loading recent items…';
+   try{
+    const response=await fetch('/_library/command-items?'+new URLSearchParams({q}),{
+     headers:{'X-Cairn-Token':drawer.dataset.csrf},signal:controller.signal,cache:'no-store',mode:'same-origin',redirect:'error'
+    });
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(controller.signal.aborted)return;
+    items.replaceChildren();
+    for(const item of data.items)row(item,q);
+    status.textContent=items.childElementCount?(q?'Search results':'Recent items'):(q?'No matches. Try fewer words.':'No recent items.');
+    items.scrollTop=0;
+    items.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+   }catch{
+    if(controller.signal.aborted)return;
+    items.replaceChildren();
+    status.textContent='Could not load your library.';
+    retry.hidden=false;
+   }
+  }
+  function close(refocus){
+   if(!drawer.open)return;
+   cancel();
+   drawer.close();
+   search.value='';
+   items.replaceChildren();
+   status.textContent='';
+   open.setAttribute('aria-expanded','false');
+   if(body.classList.contains('queue-open')){
+    body.classList.remove('queue-open');
+    measure();place();
+   }
+   if(refocus)(shown?bar:cover).querySelector('.more-button').focus({preventScroll:true});
+  }
+  open.hidden=false;
+  open.addEventListener('click',()=>{
+   const button=trigger();
+   menu.hidePopover();
+   closeSheet(false);
+   if(drawer.open)return close(true);
+   button.focus({preventScroll:true});
+   search.value=query;
+   open.setAttribute('aria-expanded','true');
+   if(wide.matches){
+    body.classList.add('queue-open');
+    drawer.show();
+    measure();place();
+    search.select();
+   }else drawer.showModal();
+   load();
+  });
+  search.addEventListener('input',()=>{
+   cancel();
+   items.replaceChildren();
+   retry.hidden=true;
+   status.textContent='Searching…';
+   timer=setTimeout(load,180);
+  });
+  search.addEventListener('keydown',event=>{
+   if(event.isComposing)return;
+   if(event.key==='ArrowDown'&&items.firstElementChild){event.preventDefault();items.firstElementChild.focus();}
+   if(event.key==='Enter')items.firstElementChild?.click();
+  });
+  drawer.addEventListener('keydown',event=>{
+   if(event.key!=='Escape')event.stopPropagation();
+  });
+  retry.addEventListener('click',load);
+  drawer.querySelector('.close').addEventListener('click',()=>close(true));
+  drawer.addEventListener('cancel',event=>{event.preventDefault();close(true);});
+  drawer.addEventListener('click',event=>{
+   const link=event.target.closest('a');
+   if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   if(link.href===location.href){event.preventDefault();close(true);}
+  });
+  document.addEventListener('keydown',event=>{
+   if(drawer.open&&event.key==='Escape'&&!event.defaultPrevented&&!document.querySelector(':popover-open')){
+    event.preventDefault();close(true);
+   }
+  });
+  wide.addEventListener('change',()=>close(false));
+  addEventListener('pagehide',()=>close(false));
+  addEventListener('pageshow',event=>{if(event.persisted)close(false);});
+  addEventListener('popstate',()=>close(false));
+  addEventListener('hashchange',()=>close(false));
+ }
+
  // The overflow menu belongs to whichever More button opened it, in the toolbar or the bar.
  const keysOn=()=>root.dataset.shortcuts!=='off';
  if(menu){
@@ -358,6 +518,7 @@
   menu.querySelector('.menu-shortcuts').hidden=!fine.matches||!keysOn();
   for(const trigger of document.querySelectorAll('.more-button'))trigger.addEventListener('click',()=>{menuFrom=trigger.closest('.compact-reader')?'bar':'cover';menu.dataset.from=menuFrom;});
   const trigger=()=>document.querySelector(menuFrom==='bar'?'.compact-more':'.reader-cover .more-button');
+  setupReadingQueue(trigger);
   const placeMenu=()=>{
    const r=trigger().getBoundingClientRect(),w=menu.offsetWidth||240,h=menu.offsetHeight;
    menu.style.inset=Math.max(12,h?Math.min(r.bottom+6,innerHeight-h-12):r.bottom+6)+'px auto auto '+Math.max(12,Math.min(r.right-w,innerWidth-w-12))+'px';

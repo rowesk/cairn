@@ -1,24 +1,70 @@
-{{template "owner" .}}{{define "title"}}Manage link · Cairn{{end}}{{define "main-class"}}form-page manage-page short-manage-page{{end}}{{define "main"}}
-<h1>{{.Page.Slug}}</h1><p><a href="/?kind=links">Links</a> · {{.Page.Clicks}} clicks</p>
+{{template "owner" .}}
 
-<section class="manage-section" id="target">
-<h2>Target URL</h2>
-<p class="short-address"><a href="{{.Page.TargetURL}}" rel="noreferrer" target="_blank">{{.Page.TargetURL}}</a></p>
-<form method="post" novalidate>
-<input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="field"><label for="target-url">Edit target</label><input id="target-url" name="url" type="url" value="{{.TargetInput}}" required maxlength="2048"{{if .Errors.url}} aria-invalid="true" aria-describedby="target-error"{{end}}>{{with .Errors.url}}<p id="target-error" role="alert" class="field-error">{{.}}</p>{{end}}</div>
-<div class="form-actions"><button name="action" value="target">Save target</button></div>
-</form>
-</section>
-<section class="manage-section" id="sharing">
-<h2>Sharing</h2><p>{{if .Shared}}Shared{{else}}Private{{end}}</p>
+{{- define "title" -}}Manage link · Cairn{{end}}
+{{- define "main-class" -}}form-page manage-page short-manage-page{{end}}
+
+{{- define "main" -}}
+<h1>{{.Page.Slug}}</h1>
+<p class="page-meta"><a href="/?kind=links">Links</a> · {{.Page.Clicks}} {{if eq .Page.Clicks 1}}click{{else}}clicks{{end}}{{if .Archived}} · Archived{{end}}</p>
+
+<section class="manage-section" id="sharing" aria-labelledby="link-sharing-title">
+<div class="section-head">
+<div>
+<h2 id="link-sharing-title">Sharing</h2>
+<p class="sharing-state">{{if .Shared}}<strong>Shared.</strong> Anyone with this link goes straight to the target URL.{{else}}<strong>Private.</strong> {{if .CanShare}}Share the link to send visitors to the target URL without a password.{{else}}This server needs a public address before you can share links.{{end}}{{end}}</p>
+</div>
+</div>
 {{if .Shared}}<p class="short-address"><a href="{{.PublicURL}}" rel="noreferrer">{{.PublicURL}}</a></p>{{end}}
-<form class="form-actions" method="post">
+<form class="form-actions" method="post" action="/manage/{{.Page.Slug}}">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
-{{if .Shared}}<button class="quiet" type="button" data-copy-value="{{.PublicURL}}" data-status="copy-status" hidden>{{icon "copy"}}<span class="copy-label">Copy link</span></button>{{end}}
+{{if .Shared}}<button type="button" class="copy-button" data-copy-value="{{.PublicURL}}" data-status="copy-status" hidden>{{icon "copy"}}<span class="copy-label">Copy link</span></button>{{end}}
 <button{{if .Shared}} class="danger-quiet"{{end}} name="action" value="{{if .Shared}}unshare{{else}}share{{end}}"{{if and (not .Shared) (not .CanShare)}} disabled{{end}}>{{if .Shared}}Stop sharing{{else}}Share link{{end}}</button>
 </form>
 <p class="sr-only" id="copy-status" role="status"></p>
 </section>
-<section class="manage-section" id="archive"><h2>Archive</h2><form method="post"><input type="hidden" name="csrf" value="{{.CSRF}}"><button name="action" value="{{if .Archived}}restore{{else}}archive{{end}}">{{if .Archived}}Restore link{{else}}Archive link{{end}}</button></form></section>
-<section class="manage-section" id="delete"><h2>Delete link</h2><details{{if .Confirm}} open{{end}}><summary>Delete link</summary><form method="post" action="/manage/{{.Page.Slug}}/delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><p>Delete this link permanently?</p><button name="action" value="delete">Delete permanently</button></form></details></section>{{end}}{{define "script"}}{{scriptURL "forms"}}{{end}}
+
+<section class="manage-section" id="target" aria-labelledby="target-title">
+<h2 id="target-title">Target URL</h2>
+<p class="short-address"><a href="{{.Page.TargetURL}}" rel="noreferrer" target="_blank">{{.Page.TargetURL}}<span class="sr-only"> (opens in a new tab)</span></a></p>
+<form method="post" action="/manage/{{.Page.Slug}}" novalidate>
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="field">
+<label class="field-label" for="target-url">Edit target</label>
+<input id="target-url" name="url" type="url" value="{{.TargetInput}}" required maxlength="2048" autocapitalize="none" spellcheck="false" data-missing="Enter a web address." data-mismatch="Enter a full address starting with http:// or https://." aria-describedby="{{if .Errors.url}}target-url-error {{end}}target-help"{{if .Errors.url}} aria-invalid="true" autofocus{{end}}>
+{{with .Errors.url}}<p id="target-url-error" role="alert" class="field-error">{{icon "alert"}}<span>{{.}}</span></p>{{end}}
+<p class="field-help" id="target-help">The link name stays the same.{{if .Shared}} Visitors go to the new address as soon as you save.{{end}}</p>
+</div>
+<div class="form-actions"><button name="action" value="target">Save target</button></div>
+</form>
+</section>
+
+<section class="manage-section manage-row" id="archive" aria-labelledby="archive-title">
+<div>
+<h2 id="archive-title">{{if .Archived}}Archived{{else}}Archive{{end}}</h2>
+<p>{{if .Archived}}This link is hidden from your library list.{{else}}Hide this link from your library list.{{end}}{{if .Shared}} The public link still works.{{end}}</p>
+</div>
+<form method="post" action="/manage/{{.Page.Slug}}">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<button class="quiet" name="action" value="{{if .Archived}}restore{{else}}archive{{end}}">{{if .Archived}}Restore link{{else}}Archive link{{end}}</button>
+</form>
+</section>
+<section class="manage-section manage-row danger-zone" id="delete" aria-labelledby="delete-title">
+<div>
+<h2 id="delete-title">Delete link</h2>
+<p>Remove this shortcut and its click count for good.{{if .Shared}} The public link will stop working.{{end}}</p>
+</div>
+<details class="delete-confirm"{{if .Confirm}} open{{end}}>
+<summary class="button danger-quiet">Delete link</summary>
+<form method="post" action="/manage/{{.Page.Slug}}/delete" class="confirm-panel">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<p class="confirm-question" tabindex="-1">Delete the link “{{.Page.Slug}}” permanently?</p>
+<div class="confirm-actions">
+<button class="danger" name="action" value="delete">Delete permanently</button>
+<button type="button" class="quiet" data-close-details hidden>Keep link</button>
+</div>
+</form>
+</details>
+</section>
+{{- end}}
+
+{{- define "script" -}}{{scriptURL "forms"}}{{end}}

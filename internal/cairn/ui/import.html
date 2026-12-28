@@ -6,7 +6,7 @@
 
 {{- define "main" -}}
 <h1>Import file</h1>
-<p class="form-lead">Cairn turns the file into a private page in your library and keeps the original for you to download.</p>
+<p class="form-lead">Add a private page to your library. Cairn keeps the original file for you to download.</p>
 <form method="post" enctype="multipart/form-data" class="stacked-form" novalidate>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <div class="field">
@@ -34,7 +34,7 @@
 <p class="field-help" id="title-help">Leave it blank to use the file’s first heading, or its name.</p>
 </div>
 <details class="more-fields"{{if .OpenDetails}} open{{end}}>
-<summary>More details <span>Optional</span></summary>
+<summary>More details <span>Author, request, template, link and images</span></summary>
 <div class="more-fields-body">
 <div class="field">
 <label class="field-label" for="import-agent">Prepared by</label>
@@ -59,8 +59,8 @@
 <option value="comparison"{{if eq .Template "comparison"}} selected{{end}}>Comparison · tables and choices</option>
 <option value="visual"{{if eq .Template "visual"}} selected{{end}}>Visual · images and diagrams</option>
 </select>
-<label class="file-import-choice"><input type="checkbox" name="as_file" value="1">Save as a file page, even if Cairn can open it</label>
 <p class="field-help" id="template-help">The layout for Markdown and text files. HTML files keep their own design.</p>
+<label class="file-import-choice"><input type="checkbox" name="as_file" value="1">Save as a file page, even if Cairn can open it</label>
 </div>
 <div class="field">
 <label class="field-label" for="import-slug">Link name</label>

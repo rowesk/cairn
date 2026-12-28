@@ -1,70 +1,102 @@
-/* Settings: explanation column beside each form, people and their keys,
-   and the photo and key dialogs. */
-
+/* The index stays beside the forms until the two no longer fit. */
 .settings-workspace {
-  max-width: 1080px;
-  margin: auto;
-  padding: var(--space-8) var(--space-7);
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: var(--space-8);
+  width: min(92%, 1040px);
+  margin: var(--space-8) auto;
 }
 
 .settings-heading {
-  margin-bottom: var(--space-7);
+  position: sticky;
+  top: var(--space-6);
+  align-self: start;
+  max-height: calc(100dvh - var(--space-8));
+  overflow: auto;
 }
 
 .settings-heading h1 {
-  font-size: var(--text-headline);
+  margin: 0 var(--space-3) var(--space-5);
+  letter-spacing: -.035em;
 }
 
-.settings-heading p {
-  max-width: 60ch;
+.settings-index {
+  display: grid;
+  gap: var(--space-1);
 }
 
-.settings-heading p {
-  margin-top: var(--space-2);
+.settings-index a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: max(var(--control-height), var(--target));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
   color: var(--muted);
-  font-size: var(--text-label);
+  text-decoration: none;
+  font-weight: var(--weight-button);
+}
+
+.settings-index a:hover,
+.settings-index a[aria-current] {
+  background: var(--wash);
+  color: var(--accent);
+}
+
+.settings-index a[aria-current] .icon {
+  color: var(--hot);
+}
+
+.settings-index a:focus-visible {
+  outline-offset: -2px;
 }
 
 .settings-section {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: var(--space-8);
-  padding: var(--space-7) 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-block: var(--space-7);
   border-top: 1px solid var(--line);
+  scroll-margin-top: var(--space-2);
 }
 
+.settings-section:first-child {
+  border: none;
+  padding-top: var(--space-1);
+}
+
+.settings-content,
 .settings-section > * {
   min-width: 0;
 }
 
 .settings-intro h2 {
-  margin-bottom: var(--space-2);
+  font-size: var(--text-title);
+  letter-spacing: -.03em;
 }
 
 .settings-intro p {
-  margin-top: var(--space-3);
+  max-width: 70ch;
+  margin-top: var(--space-2);
   color: var(--muted);
-  font-size: var(--text-label);
-  line-height: 1.7;
+  line-height: 1.5;
 }
 
 .settings-fields {
   display: grid;
-  gap: var(--space-6);
-  padding: var(--space-7);
-  border-radius: var(--radius-panel);
-  background: var(--paper);
+  gap: var(--space-5);
 }
 
 .settings-fields small {
   display: block;
   color: var(--muted);
-  font-size: var(--text-meta);
+  font-size: var(--text-label);
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .settings-fields .field-label {
+  flex-wrap: wrap;
   min-height: 20px;
 }
 
@@ -280,7 +312,7 @@ input.toggle:focus-visible {
 .theme-sample {
   position: relative;
   display: block;
-  height: 128px;
+  height: 146px;
   overflow: hidden;
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
@@ -337,11 +369,16 @@ input.toggle:focus-visible {
   font-weight: 600;
 }
 
+.sample-brand .mark {
+  width: 16px;
+  height: 16px;
+}
+
 .sample-title {
   overflow: hidden;
   font-family: var(--font-display);
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--weight-heading);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -349,6 +386,8 @@ input.toggle:focus-visible {
 .sample-byline {
   color: var(--cover-muted);
   font-size: var(--text-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -430,14 +469,9 @@ input.toggle:focus-visible {
 }
 
 .theme-views > summary {
-  display: inline-flex;
-  align-items: center;
+  padding-block: var(--space-3);
   color: var(--accent);
-  font-size: var(--text-label);
-}
-
-.theme-views > summary {
-  min-height: var(--target);
+  font-weight: var(--weight-button);
 }
 
 /* The two per-view choices sit side by side with their selects on one
@@ -481,9 +515,9 @@ input.toggle:focus-visible {
 .connect-agent {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-6);
+  padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-panel);
-  background: var(--paper);
+  background: var(--wash);
 }
 
 .connect-agent h3 {
@@ -493,10 +527,9 @@ input.toggle:focus-visible {
 }
 
 .connect-help {
-  max-width: 60ch;
-  color: var(--muted);
+  color: var(--ink);
   font-size: var(--text-label);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 .connect-agent .field {
@@ -1037,27 +1070,39 @@ input.toggle:focus-visible {
   font-size: var(--text-label);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 945px) {
   .settings-workspace {
-    padding: var(--space-7) var(--space-5) var(--space-8);
+    display: block;
+    margin: var(--space-6) auto var(--space-8);
+    width: min(calc(100% - 2 * var(--space-4)), 750px);
+  }
+
+  .settings-heading {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-5);
+    border-bottom: 1px solid var(--line);
   }
 
   .settings-heading h1 {
-    font-size: var(--text-title);
+    margin: 0 0 var(--space-3);
+  }
+
+  .settings-index {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline: calc(-1 * var(--space-2));
+  }
+
+  .settings-index a {
+    padding-inline: var(--space-2);
+    gap: var(--space-2);
   }
 
   .settings-section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-    padding: var(--space-6) 0;
-  }
-
-  .settings-intro p {
-    max-width: 55ch;
-  }
-
-  .settings-fields {
-    padding: var(--space-6);
+    padding-block: var(--space-6);
   }
 
   .settings-save {
@@ -1070,6 +1115,17 @@ input.toggle:focus-visible {
 }
 
 @media (max-width: 650px) {
+  .settings-index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .settings-index a {
+    font-size: var(--text-label);
+    min-height: 44px;
+  }
+
   .theme-choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
@@ -1154,7 +1210,12 @@ input.toggle:focus-visible {
   }
 }
 
-/* Storage uses the same section and panel as the settings forms. */
+/* Keep the disk totals and names aligned, including long filenames. */
+.storage-usage h3 {
+  margin: 0;
+  font-size: var(--text-lead);
+}
+
 .storage-breakdown {
   margin: 0;
 }

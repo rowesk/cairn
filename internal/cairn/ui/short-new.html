@@ -1,4 +1,29 @@
-{{template "owner" .}}{{define "title"}}New link · Cairn{{end}}{{define "main-class"}}form-page{{end}}{{define "main"}}
-<h1>New link</h1><form method="post" novalidate><input type="hidden" name="csrf" value="{{.CSRF}}">
-<div class="field"><label for="target">Target URL</label><input id="target" name="url" type="url" value="{{.Target}}" required maxlength="2048">{{with .Errors.url}}<p class="field-error" role="alert">{{.}}</p>{{end}}</div>
-<div class="field"><label for="slug">Link name, optional</label><input id="slug" name="slug" value="{{.Slug}}" maxlength="64">{{with .Errors.slug}}<p class="field-error" role="alert">{{.}}</p>{{end}}<p>A blank name lets Cairn choose one.{{if .CanShare}} The public link will redirect to this URL as soon as you create it.{{end}}</p></div><div class="form-actions">{{if .CanShare}}<button name="action" value="share">Create and share link</button>{{else}}<button name="action" value="private">Save private link</button>{{end}} <a href="/?kind=links">Cancel</a></div></form>{{end}}
+{{template "owner" .}}
+
+{{- define "title" -}}New link · Cairn{{end}}
+{{- define "main-class" -}}form-page{{end}}
+
+{{- define "main" -}}
+<h1>New link</h1>
+<p class="form-lead">Save a shortcut to a web address. {{if .CanShare}}You can keep it private or share it straight away.{{else}}This server has no public address, so the link will stay private.{{end}}</p>
+<form method="post" class="stacked-form" novalidate>
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="field">
+<label class="field-label" for="target">Target URL</label>
+<input id="target" name="url" type="url" value="{{.Target}}" required maxlength="2048" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="https://example.org/" data-missing="Enter a web address." data-mismatch="Enter a full address starting with http:// or https://." aria-describedby="{{if .Errors.url}}target-error {{end}}target-help"{{if .Errors.url}} aria-invalid="true" autofocus{{end}}>
+{{with .Errors.url}}<p id="target-error" class="field-error" role="alert">{{icon "alert"}}<span>{{.}}</span></p>{{end}}
+<p id="target-help" class="field-help">A shared link takes visitors straight to this address without a password.</p>
+</div>
+<div class="field">
+<label class="field-label" for="slug">Link name, <span class="field-optional">optional</span></label>
+<input id="slug" name="slug" value="{{.Slug}}" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Automatic" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" data-mismatch="Use letters, numbers, dashes or underscores. Start with a letter or number." aria-describedby="{{if .Errors.slug}}slug-error {{end}}slug-help"{{if .Errors.slug}} aria-invalid="true"{{if not .Errors.url}} autofocus{{end}}{{end}}>
+{{with .Errors.slug}}<p id="slug-error" class="field-error" role="alert">{{icon "alert"}}<span>{{.}}</span></p>{{end}}
+<p id="slug-help" class="field-help">Leave this blank for a short random name, or choose one like reading-list.</p>
+</div>
+<div class="form-actions">
+<button name="action" value="private">{{icon "lock"}}Save private link</button>
+{{if .CanShare}}<button class="quiet" name="action" value="share">{{icon "share"}}Create and share link</button>{{end}}
+<a href="/?kind=links">Cancel</a>
+</div>
+</form>
+{{- end}}

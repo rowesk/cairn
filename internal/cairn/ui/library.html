@@ -2,42 +2,15 @@
 
 {{- define "title" -}}{{if .Archived}}Archive{{else if .Shared}}Shared {{.Nouns}}{{else}}Your library{{end}} · Cairn{{end}}
 
-{{- /* Shared and Archive appear when the current kind has items there. */ -}}
-{{- define "topbar" -}}
-{{- $shared := or .SharedCount .Shared}}
-{{- $archive := or .ArchiveCount .Archived}}
-{{- if or $shared $archive}}
-<nav class="topnav" aria-label="Collections">
-<a href="{{.LibraryHref}}" data-collection="library" {{if not (or .Archived .Shared)}}aria-current="page"{{end}}>{{icon "list"}}Library{{if .LibraryCount}} <span class="count">{{.LibraryCount}}</span>{{end}}</a>
-{{- if $shared}}
-<a href="{{.SharedHref}}" data-collection="shared" {{if .Shared}}aria-current="page"{{end}}>{{icon "link"}}Shared{{if .SharedCount}} <span class="count">{{.SharedCount}}</span>{{end}}</a>
-{{- end}}
-{{- if $archive}}
-<a href="{{.ArchiveHref}}" data-collection="archive" {{if .Archived}}aria-current="page"{{end}}>{{icon "archive"}}Archive{{if .ArchiveCount}} <span class="count">{{.ArchiveCount}}</span>{{end}}</a>
-{{- end}}
-</nav>
-{{- else}}
-<span class="topbar-spacer"></span>
-{{- end}}
-{{- end}}
-
+{{- define "body-class" -}}traverse-library{{end}}
 {{- define "main-class" -}}workspace{{end}}
 
-{{- define "main" -}}
-{{- $welcome := and .FirstRun (not .Archived) (not .Shared)}}
-<div class="heading">
-<div class="heading-text">
-<h1>{{if .Archived}}Archive{{else if .Shared}}Shared {{.Nouns}}{{else if $welcome}}Welcome to Cairn{{else}}Your library{{end}}</h1>
-{{- if .Archived}}
-<p>Items you’ve hidden from your library. Their links still work.</p>
-{{- else if .Shared}}
-<p>Items anyone with their link can read.</p>
-{{- else if $welcome}}
-<p>Pages from your agents and from you collect here, private until you share one.</p>
-{{- end}}
-</div>
-{{- if not (or .Archived .Shared $welcome)}}
-{{if eq .Kind "link"}}<a class="button" href="/new-link">{{icon "plus"}}New link</a>{{else}}
+{{- define "topbar" -}}
+<canvas id="art" aria-hidden="true"></canvas>
+<button type="button" id="launch" aria-keyshortcuts="Meta+K Control+K" aria-haspopup="dialog" aria-label="Search or run a command">{{icon "search"}}<span>Search or run a command</span><kbd aria-hidden="true"><span data-mod>⌘</span> K</kbd></button>
+{{if or .Archived .FirstRun}}
+<a class="button library-new" href="/new">{{icon "plus"}}New page</a>
+{{else}}
 <div class="create-dock">
 <div class="split-create">
 <a class="button" href="/new">{{icon "plus"}}<span>New page</span></a>
@@ -46,50 +19,97 @@
 <div class="create-options">
 <a href="/new">{{icon "pen"}}<span>Write a page<small>In Markdown, with images and diagrams</small></span></a>
 <a href="/import">{{icon "upload"}}<span>Import a file<small>Markdown, HTML, PDF, Word or an image</small></span></a>
+<a href="/new-link">{{icon "link"}}<span>Add link<small>Save a web address in your library</small></span></a>
 </div>
 </details>
 </div>
 </div>
 {{end}}
 {{- end}}
+
+{{- define "library-star" -}}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 15 9l7 .7-5.2 4.9 1.5 7-6.3-3.5-6.3 3.5 1.5-7L2 9.7 9 9z"/></svg>
+{{- end}}
+
+{{- define "library-share" -}}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 13.3l7-4.3M8.5 15l7 3"/><circle cx="6" cy="14" r="3"/><circle cx="18" cy="7" r="3"/><circle cx="18" cy="19" r="3"/></svg>
+{{- end}}
+
+{{- define "library-type" -}}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+{{- if eq . "All types"}}<path d="M3 4v16m4-16v16m5-13v13m4-16 5 15"/>
+{{- else if eq . "Pages" "Page"}}<path d="M5 3h14v18H5ZM9 8h6m-6 4h6m-6 4h3"/>
+{{- else if eq . "HTML"}}<path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>
+{{- else if eq . "Images" "Image"}}<path d="M3 4h18v16H3ZM3 17l6-6 5 5 3-3 4 4"/><circle cx="16" cy="9" r="1.5"/>
+{{- else if eq . "Video"}}<path d="M3 5h18v14H3ZM10 9l5 3-5 3Z"/>
+{{- else if eq . "Links" "Link"}}<path d="M9 15l6-6M10 6l1.5-1.5a5.6 5.6 0 0 1 8 8L18 14m-4 4-1.5 1.5a5.6 5.6 0 0 1-8-8L6 10"/>
+{{- else if eq . "Audio"}}<path d="M9 17V5l11-2v12"/><circle cx="6" cy="17" r="3"/><circle cx="17" cy="15" r="3"/>
+{{- else}}<path d="M5 3h9l5 5v13H5ZM14 3v6h5{{if eq . "PDF"}}M9 13h6m-6 4h3{{else if eq . "ZIP"}}M10 3v3m0 3v2m0 3v3{{end}}"/>
+{{- end}}</svg>
+{{- end}}
+
+{{- define "library-tabs" -}}
+<nav class="library-tabs" aria-label="Filter by type">{{range .Tabs}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{template "library-type" .Name}}{{.Name}} <span class="count">{{.Count}}</span></a>{{end}}</nav>
+{{- end}}
+
+{{- define "library-archive" -}}
+<div class="library-archive">
+{{- if .Archived}}<a href="{{.LibraryHref}}" data-collection="library">{{icon "list"}}Library <span class="count">{{.LibraryCount}}</span></a>
+{{else if .ArchiveCount}}<a href="{{.ArchiveHref}}" data-collection="archive">{{icon "archive"}}Archive <span class="count">{{.ArchiveCount}}</span></a>{{end -}}
 </div>
-<nav class="library-tabs" aria-label="Library tabs">{{range .Tabs}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Name}} <span class="count">{{.Count}}</span></a>{{end}}</nav>
-{{- if $welcome}}
+{{- end}}
+
+{{- define "main" -}}
+{{- if .FirstRun}}
+<div class="heading"><h1>Welcome to Cairn</h1>
+<p>Pages from your agents and from you collect here, private until you share one.</p></div>
 <section class="sheet first-run" aria-labelledby="first-run-title">
 <h2 id="first-run-title" class="sr-only">Ways to add your first page</h2>
 <ul class="ways">
 <li><a class="way" href="/settings#agents"><span class="way-icon">{{icon "key"}}</span><span class="way-text"><strong>Connect an agent</strong><span>Create a key in Settings and give your agent its setup text. Every page it writes for you arrives here.</span></span>{{icon "arrow"}}</a></li>
 <li><a class="way" href="/new"><span class="way-icon">{{icon "pen"}}</span><span class="way-text"><strong>Write a page</strong><span>Write in Markdown, with tables, diagrams and pasted images.</span></span>{{icon "arrow"}}</a></li>
 <li><a class="way" href="/import"><span class="way-icon">{{icon "upload"}}</span><span class="way-text"><strong>Import a file</strong><span>Bring in Markdown, HTML, a PDF, a Word document or an image you already have.</span></span>{{icon "arrow"}}</a></li>
+<li><a class="way" href="/new-link"><span class="way-icon">{{icon "link"}}</span><span class="way-text"><strong>Add link</strong><span>Save a web address in your library.</span></span>{{icon "arrow"}}</a></li>
 </ul>
+<p class="sample-draft"><a href="/new?sample=1">Try a private sample draft</a> to see how a finished page looks before you save it.</p>
 </section>
 {{- else}}
 <section class="sheet" aria-label="{{.Nouns}}" id="pages" data-noun="{{.Noun}}" data-nouns="{{.Nouns}}" data-csrf="{{.CSRF}}" data-view="{{if .Archived}}archive{{else if .Shared}}shared{{else}}library{{end}}">
 <form class="filters" method="get" action="/" role="search" id="filters">
-{{if eq .Kind "file"}}<input type="hidden" name="kind" value="files">{{else if eq .Kind "link"}}<input type="hidden" name="kind" value="links">{{end}}
-<label class="search">{{icon "search"}}<input id="search" type="search" name="q" aria-label="Search your {{.Nouns}}" placeholder="Search titles, requests and page text" data-short-placeholder="Search {{.Nouns}}" value="{{.Query}}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-keyshortcuts="/ Meta+K Control+K"><kbd class="search-key" aria-hidden="true">/</kbd></label>
-<button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-selects" hidden>{{icon "filter"}}<span class="filter-toggle-label">Filters</span><span class="filter-dot" aria-hidden="true"></span></button>
+{{- if ne .Kind "all"}}<input type="hidden" name="kind" value="{{if eq .Kind "html" "video"}}{{.Kind}}{{else}}{{.Kind}}s{{end}}">{{end}}
+{{- if .Archived}}<input type="hidden" name="archived" value="1">{{end}}
+<div class="library-heading"><h1>{{if .Archived}}Archive{{else}}Library{{end}}</h1><span id="library-total">{{.Total}} {{if eq .Total 1}}{{.Noun}}{{else}}{{.Nouns}}{{end}}</span></div>
+<div class="library-controls">
+<details class="type-menu">
+<summary>{{range .Tabs}}{{if .Current}}{{template "library-type" .Name}}{{.Name}}{{end}}{{end}}{{icon "chevron"}}</summary>
+{{template "library-tabs" .}}
+</details>
+<label class="collection-filter"><input type="checkbox" name="starred" value="1"{{if .Starred}} checked{{end}}>{{template "library-star"}}Starred</label>
+<label class="collection-filter"><input type="checkbox" name="shared" value="1" data-collection="shared"{{if .Shared}} checked{{end}}>{{template "library-share"}}Shared</label>
+<button type="button" class="filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-selects" hidden>
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4l-4 4m4-4 4 4m6-4v16l-4-4m4 4 4-4"/></svg>
+<span class="filter-toggle-label">{{.OrderText}}</span>{{icon "chevron"}}</button>
+</div>
 <div class="filter-selects" id="filter-selects">
+<label class="search">{{icon "search"}}<input id="search" type="search" name="q" aria-label="Search your {{.Nouns}}" placeholder="Search titles, requests and page text" data-short-placeholder="Search {{.Nouns}}" value="{{.Query}}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-keyshortcuts="/"></label>
 <select name="agent" aria-label="Author"><option value="">All authors</option>{{range .Agents}}<option{{if eq . $.Agent}} selected{{end}}>{{.}}</option>{{end}}</select>
 <select name="sort" aria-label="Order">{{range .Sorts}}<option value="{{.Value}}"{{if .Selected}} selected{{end}}>{{.Label}}</option>{{end}}</select>
-</div>
-{{- if .Archived}}<input type="hidden" name="archived" value="1">{{end}}
-{{- if .Shared}}<input type="hidden" name="shared" value="1">{{end}}
 <button class="search-submit">Search</button>
+</div>
 </form>
 <div class="results" id="results">
 {{- template "list" .}}
 </div>
 </section>
 <p class="sr-only" id="list-status" role="status"></p>
-<footer class="list-foot"><span id="list-count">{{.CountText}}{{if .CountText}} · {{.OrderText}}{{end}}</span>{{if not .ShortcutsOff}}<button type="button" class="text-button shortcut-hint" id="show-shortcuts" hidden>Keyboard shortcuts <kbd>?</kbd></button>{{end}}</footer>
+<footer class="list-foot">{{template "library-archive" .}}<span id="list-count">{{.CountText}}{{if .CountText}} · {{.OrderText}}{{end}}</span>{{if not .ShortcutsOff}}<button type="button" class="text-button shortcut-hint" id="show-shortcuts" hidden>Keyboard shortcuts <kbd>?</kbd></button>{{end}}</footer>
 {{- end}}
 {{- end}}
 
 {{- define "list" -}}
 <div class="list-body" data-count="{{.CountText}}{{if .CountText}} · {{.OrderText}}{{end}}" data-total="{{.Total}}">
+<template class="library-navigation">{{template "library-tabs" .}}{{template "library-archive" .}}</template>
 {{- if .Items}}
-<div class="table-head" aria-hidden="true"><span>{{if eq .Kind "file"}}File{{else if eq .Kind "link"}}Link{{else}}Page{{end}}</span><span>Prepared by</span><span>Saved</span><span></span></div>
 <div class="rows" id="rows">
 {{- template "rows" .}}
 </div>
@@ -98,27 +118,30 @@
 <div class="empty">
 {{- if .Query}}
 <h2>No {{.Nouns}} match “{{.Query}}”</h2>
-<p>Cairn looked through the titles, your requests and the words of every {{if .Archived}}archived {{else if .Shared}}shared {{end}}{{.Noun}} in this tab{{if .Agent}} from {{.Agent}}{{end}}. Try fewer words, or the start of a word.</p>
+<p>Cairn looked through the titles, your requests and the words of every {{if .Archived}}archived {{else if .Shared}}shared {{end}}{{.Noun}} in this view{{if .Agent}} from {{.Agent}}{{end}}. Try fewer words, or the start of a word.</p>
 <a class="button quiet" href="{{.ClearHref}}" data-clear-search>Clear search</a>
 {{- else if .Agent}}
 <h2>No {{.Nouns}} from {{.Agent}} here</h2>
-<p>{{if .Archived}}None of {{.Agent}}’s pages are archived.{{else if .Shared}}None of {{.Agent}}’s pages are shared.{{else}}{{.Agent}}’s pages are all in the archive.{{end}}</p>
+<p>Choose another author or clear the author filter to see more {{.Nouns}}.</p>
 <a class="button quiet" href="{{.ClearHref}}" data-clear-search>Show every author</a>
+{{- else if .Starred}}
+<h2>No starred {{.Nouns}} here</h2>
+<p>Use the star beside a title to find it here later.</p>
 {{- else if .Archived}}
 <h2>Nothing in the archive</h2>
 <p>Archive a page from its menu, or press E on it, to hide it from your library. Its links keep working, and you can restore it from here.</p>
 {{- else if .Shared}}
 <h2>No shared {{.Nouns}}</h2>
-<p>{{if .Sharing}}Turn sharing on from a page’s Manage page and it appears here. Anyone with its link can read that page, and nothing else in your library.{{else}}This server has no public address, so pages can’t be shared yet. The sharing guide explains how to add one.{{end}}</p>
-{{- if not .Sharing}}
+<p>{{if .CanShare}}Turn sharing on from a page’s Manage page and it appears here. Anyone with its link can read that page, and nothing else in your library.{{else}}This server has no public address, so pages can’t be shared yet. The sharing guide explains how to add one.{{end}}</p>
+{{- if not .CanShare}}
 <a class="button quiet" href="https://github.com/rowesk/cairn/blob/main/docs/sharing.md">Read the sharing guide</a>
 {{- end}}
 {{- else if eq .Kind "link"}}
 <h2>No links yet</h2>
 <p>Save a target URL and share a short address.</p><a class="button quiet" href="/new-link">New link</a>
-{{- else if eq .Kind "file"}}
-<h2>No files here</h2>
-<p>Upload a file to keep it in your library. New files are shared on creation.</p>
+{{- else if eq .Kind "file" "image" "html" "video"}}
+<h2>No {{.Nouns}} here</h2>
+<p>Upload a file to keep it in your library. New files start private.</p>
 <a class="button quiet" href="/import">Import a file</a>
 {{- else if not .ArchiveCount}}
 <h2>No pages yet</h2>
@@ -126,7 +149,7 @@
 <a class="button quiet" href="/new">Write a page</a>
 {{- else}}
 <h2>Your library is clear</h2>
-<p>Every page is in the archive. Restore one from there, or add a new page.</p>
+<p>Restore a page from the archive, or add a new page.</p>
 <a class="button quiet" href="{{.ArchiveHref}}">Open the archive</a>
 {{- end}}
 </div>
@@ -141,23 +164,44 @@
 {{- end}}
 {{- end}}
 
-{{- /* One row: the title, then one line under it (where a search matched,
-       else the page's first words, else the request summary). Only what is
-       unusual gets a badge: Shared, with a lock when it has a password. */ -}}
+{{- /* Each written page keeps the same small illustration when sorted or filtered. */ -}}
+{{- define "library-art" -}}
+{{- if .Thumbnail}}
+<img class="library-picture" src="{{.Thumbnail}}" alt="" loading="lazy" decoding="async" width="48" height="48">
+{{- else if .File}}
+<span class="doc-mark file-mark" aria-hidden="true">{{fileIcon .FileName}}</span>
+{{- else if eq .Kind "link"}}
+<span class="library-picture">{{icon "link"}}</span>
+{{- else}}
+{{- $art := tint .Slug}}
+<svg class="library-picture" aria-hidden="true" viewBox="0 0 60 60" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+{{- if eq $art 1}}
+<g stroke="#9a481e"><rect width="60" height="60" fill="#ffe2aa" stroke="none"/><path fill="#f9a63f" d="m19 32 18-8 3 20H18z" stroke="none"/><path d="m35 14 12 11-6 21M32 45h17M33 15l4-4 4 4-4 4"/><path fill="#ee7836" d="M34 16Q18 10 15 25l21 6q4-9-2-15Z"/><path d="M20 27a5 5 0 0 0 10 3M15 39l-4 3m15-6-1 5"/></g>
+{{- else if eq $art 2}}
+<g stroke="#1e5d5a"><rect width="60" height="60" fill="#cce8e4" stroke="none"/><circle fill="#ffb365" stroke="none" cx="17" cy="18" r="7"/><path fill="#fff8d8" d="m32 20-4 22h15l-4-22Z"/><path fill="#e97847" d="m27 31 15-4 1 5-15 5M26 15l9-7 10 7Z"/><path d="M30 15v6h11v-6M27 21h17M9 45q5-5 11-1t11 0 11 0 11-1M15 51h14m10-1h8"/></g>
+{{- else if eq $art 3}}
+<g stroke="#754b71"><rect width="60" height="60" fill="#ebdced" stroke="none"/><path fill="#bd94c5" d="m15 42 4-12L41 9l9 9-22 22ZM15 42l13-2-9-10Z"/><path d="m37 14 8 8M9 50q8-6 14-3t13 0 14 1"/></g>
+{{- else if eq $art 4}}
+<g stroke="#27495c"><rect width="60" height="60" fill="#d2e6e8" stroke="none"/><path fill="#79abb6" d="M9 21h10l4-6h14l4 6h10v24H9Z"/><circle fill="#f8e9bc" cx="30" cy="33" r="9"/><path d="M26 33q0-4 4-4m13-3h3"/></g>
+{{- else if eq $art 5}}
+<g stroke="#7c4e2a"><rect width="60" height="60" fill="#ffedbe" stroke="none"/><path d="M9 42h42M13 46v-4m34 4v-4"/><path fill="#e79453" d="M13 19h8v23h-8Zm9-5h9v28h-9Z"/><path fill="#99bb97" d="m32 19 8-3 9 23-9 3Z"/><path d="M14 24h6m3-5h7m6 5 6-2"/></g>
+{{- else if eq $art 6}}
+<g stroke="#366049"><rect width="60" height="60" fill="#dceac3" stroke="none"/><path fill="#90ba65" d="M30 42Q8 40 9 21q20 0 21 21ZM31 33Q29 11 49 9q3 19-18 24Z"/><path d="M31 50V33l10-14M29 41 17 29M13 50h34"/></g>
+{{- end}}
+</svg>
+{{- end}}
+{{- end}}
+
 {{- define "rows" -}}
 {{- range .Items}}
 <article class="report-row{{if .Unread}} is-unread{{end}}" id="page-row-{{.Row}}" data-slug="{{.Slug}}" data-title="{{.Title}}" data-agent="{{.Agent}}" data-date="{{.WhenFull}}" data-link="{{.Link}}"{{if eq .Kind "link"}} data-target="{{.TargetURL}}"{{end}}{{if .DirectLink}} data-direct-link="{{.DirectLink}}"{{end}}{{if .Shared}} data-shared{{end}}{{if .Editable}} data-editable{{end}}>
-<div class="row-main{{if .File}} file-row-main{{end}}">
-{{if .File}}<span class="doc-mark file-mark" aria-hidden="true">{{fileIcon .FileName}}</span>{{end}}
+<div class="row-main">
+{{template "library-art" .}}
 {{- if .Unread}}<span class="unread-dot" aria-hidden="true" title="Not opened yet"></span>{{end}}
 <div class="row-head">
 <h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if ne .Kind "link"}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
-{{- /* Private is every page's default, so only sharing is announced. */}}
-{{- if .Shared}}
-<span class="row-badge" title="{{.AccessLong}}">{{if .Protected}}{{icon "lock"}}Shared with a password{{else}}{{icon "link"}}Shared{{end}}</span>
-{{else if .File}}<span class="row-badge">Private</span>{{- end}}
 </div>
-{{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} clicks · {{.Access}}</p>
+{{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
 {{- else if .File}}
 <p class="excerpt">{{.FileName}} · <span class="file-row-size">{{fileSize .FileSize}}</span></p>
 {{- else if .Snippet}}
@@ -167,16 +211,29 @@
 {{- else if .Asked}}
 <p class="excerpt"><span class="sr-only">You asked: </span>“{{.Asked}}”</p>
 {{- end}}
-<p class="mobile-meta">{{.Agent}} · <time datetime="{{.CreatedAt}}" data-local="relative">{{.When}}</time></p>
-</div>
-<span class="agent-cell"><span class="avatar tint-{{tint .Agent}}">{{if .Photo}}<img src="{{.Photo}}" alt="" width="24" height="24">{{else}}{{initial .Agent}}{{end}}</span><span class="agent-name">{{if .AgentHTML}}{{.AgentHTML}}{{else}}{{.Agent}}{{end}}</span></span>
 <time class="date" datetime="{{.CreatedAt}}" title="{{.WhenFull}}" data-local="relative">{{.When}}<span class="sr-only">, {{.WhenFull}}</span></time>
+</div>
+<a class="agent-cell" href="/?agent={{.Agent}}" aria-label="Filter by {{.Agent}}" title="Filter by {{.Agent}}"><span class="avatar tint-{{tint .Agent}}">{{if .Photo}}<img src="{{.Photo}}" alt="" width="27" height="27">{{else}}{{initial .Agent}}{{end}}</span><span class="agent-name">{{if .AgentHTML}}{{.AgentHTML}}{{else}}{{.Agent}}{{end}}</span></a>
+<a class="row-badge" href="/manage/{{.Slug}}" aria-label="{{.AccessLong}} Manage sharing for {{.Title}}" data-tip="{{if .Protected}}Shared with a password{{else}}{{.Access}}{{end}} · Manage sharing">
+{{if .Protected}}{{icon "key"}}{{else if .Shared}}{{template "library-share"}}{{else}}{{icon "lock"}}{{end}}</a>
+{{- $type := "Files"}}{{if eq .Format "HTML"}}{{$type = "HTML"}}{{else if eq .Format "Image"}}{{$type = "Images"}}{{else if eq .Format "Video"}}{{$type = "Video"}}{{else if eq .Kind "link"}}{{$type = "Links"}}{{else if eq .Kind "page"}}{{$type = "Pages"}}{{end}}
+{{- $item := .}}
+{{- range $.Tabs}}{{if eq .Name $type}}<a class="row-format" href="{{.Href}}" aria-label="{{$item.Format}} · Filter by {{.Name}}" data-tip="{{$item.Format}} · Filter by {{.Name}}">{{template "library-type" $item.Format}}</a>{{end}}{{end}}
+<div class="row-actions">
+<form class="star-form" method="post" action="/manage/{{.Slug}}">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="from" value="{{$.Here}}">
+<input type="hidden" name="action" value="{{if .Starred}}unstar{{else}}star{{end}}">
+<button class="row-star" aria-pressed="{{.Starred}}" aria-label="{{if .Starred}}Unstar{{else}}Star{{end}} {{.Title}}" data-tip="{{if .Starred}}Remove star{{else}}Add star{{end}}">{{template "library-star"}}</button>
+</form>
 <a class="row-more" href="/manage/{{.Slug}}" aria-label="Manage {{.Title}}">{{icon "more"}}</a>
+</div>
 </article>
 {{- end}}
 {{- end}}
 
 {{- define "after-main" -}}
+{{template "palette" .}}
 {{- if not (and .FirstRun (not .Archived) (not .Shared))}}
 <div class="row-menu" id="row-menu" popover role="menu" aria-label="Page actions"></div>
 <template id="row-menu-items">
@@ -211,12 +268,13 @@
 </div>
 </header>
 <div class="preview-request" id="preview-request" hidden><p class="preview-request-label">Your request · only you</p><p id="preview-request-text"></p></div>
-<iframe id="preview-frame" title="Page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+<iframe id="preview-frame" referrerpolicy="no-referrer" title="Page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
 </dialog>
 <dialog class="key-sheet" id="shortcuts" aria-labelledby="shortcuts-title">
 <div class="key-sheet-head"><h2 id="shortcuts-title">Keyboard shortcuts</h2><button type="button" class="close" id="close-shortcuts" aria-label="Close keyboard shortcuts">{{icon "close"}}</button></div>
 <dl class="key-list">
-<div><dt><kbd>/</kbd> <span>or</span> <kbd data-mod>⌘</kbd><kbd>K</kbd></dt><dd>Search</dd></div>
+<div><dt><kbd data-mod>⌘</kbd><kbd>K</kbd></dt><dd>Search or run a command</dd></div>
+<div><dt><kbd>/</kbd></dt><dd>Search this list</dd></div>
 <div><dt><kbd>Esc</kbd></dt><dd>Clear the search</dd></div>
 <div><dt><kbd>J</kbd> <kbd>K</kbd> <span>or</span> <kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Next or previous page</dd></div>
 <div><dt><kbd>Enter</kbd></dt><dd>Open the page</dd></div>
@@ -230,3 +288,5 @@
 {{- end}}
 
 {{- define "script" -}}{{scriptURL "library"}}{{end}}
+
+{{- define "after-script" -}}<script src="{{scriptURL "palette"}}"></script>{{end}}

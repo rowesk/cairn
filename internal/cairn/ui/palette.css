@@ -1,0 +1,301 @@
+/* Keep the library at the same position when the modal locks scrolling. */
+html:has(#searchDialog) {
+  scrollbar-gutter: stable;
+}
+
+html:has(#searchDialog[open]) {
+  overflow: hidden;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html:has(#searchDialog[open]) { overflow-y: scroll; }
+  body:has(#searchDialog[open]) { overflow: hidden; }
+}
+
+#searchDialog {
+  width: min(635px, 94vw);
+  max-width: none;
+  max-height: min(80dvh, 760px);
+  margin: clamp(36px, 12dvh, 145px) auto auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+  font: 500 calc((var(--text-body) + var(--text-lead)) / 2)/1.3 var(--font-ui);
+}
+
+#searchDialog::backdrop { background: var(--backdrop); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #searchDialog[open] { animation: palette-open var(--duration-fast) var(--ease-out); }
+  @keyframes palette-open {
+    from { opacity: .4; transform: translateY(-4px); }
+  }
+}
+
+.palette-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-entry h2 {
+  flex: 1;
+  font: 650 calc((var(--text-heading) + var(--text-title)) / 2)/1.2 var(--font-display);
+  letter-spacing: -.03em;
+}
+
+.palette-entry button,
+#palette-results button {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  filter: none;
+  touch-action: manipulation;
+}
+
+.palette-entry button {
+  flex: none;
+  width: max(38px, var(--target));
+}
+
+.palette-entry button:hover,
+#palette-results [aria-selected="true"] {
+  background: var(--wash);
+}
+
+#query {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: calc(var(--text-body) * 1.2);
+  font-weight: 450;
+}
+
+#query:focus-visible {
+  outline: none;
+}
+
+.palette-entry:has(#query:focus-visible) {
+  border-color: var(--focus);
+}
+
+#palette-results {
+  max-height: min(59dvh, 515px);
+  padding: 7px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#palette-results:empty { padding: 0; }
+
+#palette-results button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-weight: 570;
+  text-align: left;
+}
+
+#palette-results h3 {
+  margin: 0;
+  padding: 10px var(--space-3) 6px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 650;
+}
+
+#palette-results hr {
+  margin: 7px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+#palette-results .icon,
+.palette-entry > .icon {
+  width: 20px;
+  height: 20px;
+}
+
+#palette-results button > .icon:last-child {
+  height: 16px;
+  color: var(--muted);
+}
+
+#palette-results .palette-type {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: var(--wash);
+  color: var(--accent);
+}
+
+.palette-title,
+.palette-title small {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-title small {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.palette-title mark {
+  background: var(--selection);
+  color: inherit;
+}
+
+#palette-status:not(:empty) {
+  padding: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+
+#searchDialog footer {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: var(--space-3) 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+#searchDialog kbd {
+  padding: 2px 5px;
+  margin-right: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-mark);
+  font: inherit;
+}
+
+.palette-fields { padding: 5px 23px 21px; }
+.palette-fields > label,
+.palette-fields legend {
+  display: block;
+  padding: 0;
+  margin: 13px 0 6px;
+  font-weight: 650;
+}
+
+.palette-fields small {
+  margin-left: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.palette-fields > input:not([type=hidden]) {
+  width: 100%;
+  padding: 10px var(--space-3);
+  background: var(--bg);
+  font: inherit;
+}
+
+.palette-fields fieldset {
+  min-width: 0;
+  margin: 17px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.palette-modes {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-menu);
+  background: var(--wash);
+}
+
+.palette-modes label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 7px;
+  min-height: max(var(--control-height), var(--target));
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.palette-modes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.palette-modes label:has(:checked) {
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: var(--shadow-sheet);
+}
+
+.palette-modes label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+#scopeNote,
+.palette-fields [role=alert]:not(:empty) {
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: calc((var(--text-label) + var(--text-body)) / 2);
+  line-height: 1.4;
+}
+
+.palette-fields [role=alert]:not(:empty) { color: var(--hot); }
+
+.palette-submit {
+  display: flex;
+  justify-content: flex-end;
+  padding: 15px 23px;
+  border-top: 1px solid var(--line);
+}
+
+#saveLink { font-size: var(--text-body); font-weight: 600; }
+#saveLink:disabled { opacity: .6; cursor: wait; }
+
+@media (max-width: 635px), (max-height: 550px) {
+  #searchDialog { margin-top: 12px; max-height: calc(100dvh - 24px); }
+  #searchDialog footer { display: none; }
+  #palette-results { max-height: calc(100dvh - 90px); }
+  .palette-entry { padding: 7px var(--space-3); }
+}
+
+@media (max-width: 635px) {
+  .palette-fields { padding: 3px var(--space-4) 14px; }
+  .palette-submit { padding: 14px var(--space-4); }
+  #saveLink { width: 100%; }
+}
+
+@media (max-width: 380px) {
+  .palette-entry { gap: 5px; }
+  #query { font-size: inherit; }
+}

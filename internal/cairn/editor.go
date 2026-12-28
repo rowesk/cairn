@@ -176,6 +176,12 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 	}
 	d := editorData{ownerChrome: s.chrome(), Theme: s.themes().Admin, CSRF: s.formToken(), PublicReady: s.cfg.PublicBaseURL != "", CanProtect: strings.HasPrefix(s.cfg.PublicBaseURL, "https://"), PublicBase: s.cfg.PublicBaseURL, Errors: fieldErrors{}, Host: r.Host, Action: "/new"}
 	back := "/new"
+	if target == nil && r.URL.Query().Get("sample") == "1" {
+		d.DraftKey, d.Action = "sample", "/new?sample=1"
+		if r.Method != http.MethodPost {
+			d.Title, d.Markdown = "A quieter home office", samplePage
+		}
+	}
 	if target != nil {
 		p := target.page
 		d.Page, d.Action, back = p.Slug, "/edit/"+p.Slug, "/edit/"+p.Slug
@@ -431,7 +437,7 @@ func (s *Server) previewMessage(w http.ResponseWriter, r *http.Request, status i
 
 func (s *Server) renderEditor(w http.ResponseWriter, d editorData, status int) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.WriteHeader(status)
 	editorView.Execute(w, d)
 }

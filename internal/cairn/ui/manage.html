@@ -9,7 +9,7 @@
 <section class="manage-title" id="title" aria-label="Title and byline">
 <form method="post" class="title-form" novalidate>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
-<label class="sr-only" for="page-title">Title</label>
+<label class="field-label" for="page-title">Title</label>
 <textarea id="page-title" class="title-field" name="title" rows="1" required data-missing="Give the page a title." maxlength="300" autocomplete="off" spellcheck="true" data-single-line{{if .Errors.title}} aria-invalid="true" aria-describedby="page-title-error" autofocus{{end}}>{{.Title}}</textarea>
 <p class="field-error" id="page-title-error"{{if .Errors.title}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.title}}</span></p>
 <div class="title-foot">
@@ -34,7 +34,7 @@
 <section class="manage-section" id="sharing" aria-labelledby="sharing-title">
 <div class="section-head">
 <div>
-<h2 id="sharing-title">Sharing</h2>
+<h2 id="sharing-title">{{if and .Shared .Protected}}{{icon "key"}}{{else if .Shared}}{{icon "share"}}{{else}}{{icon "lock"}}{{end}}Sharing</h2>
 <p class="sharing-state" id="sharing-state">
 {{- if not .CanShare}}Private. This server has no public address, so pages can’t be shared yet.
 {{- else if not .Shared}}<strong>Private.</strong> Only your devices can open this page.
@@ -42,7 +42,9 @@
 {{- else}}<strong>Shared.</strong> Anyone with the link can read the page. They never see your request or the rest of your library.{{end -}}
 </p>
 </div>
+<a class="button quiet visitor-preview" href="/manage/{{.Page.Slug}}/visitor-preview" target="_blank" rel="noopener noreferrer" aria-describedby="visitor-preview-help">Preview as visitor {{icon "arrow"}}</a>
 </div>
+<p class="field-help" id="visitor-preview-help">Open the saved page in a new tab with your selected branding.{{if .Protected}} It shows what visitors see after they enter the password.{{end}} Previewing never changes who has access.</p>
 {{- if .Shared}}
 <form method="post" class="stop-sharing">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -54,7 +56,7 @@
 {{- else}}
 {{if not .Shared}}<details class="sharing-setup"{{if .SettingUp}} open{{end}}>
 <summary class="button quiet">Set up sharing</summary>{{end}}
-<form method="post" enctype="multipart/form-data" class="sharing-form" id="sharing-form" novalidate data-page="{{.Page.Slug}}" data-public-url="{{.PublicURL}}" data-saved-name="{{.PublicSlug}}">
+<form method="post" enctype="multipart/form-data" class="sharing-form" id="sharing-form" novalidate data-page="{{.Page.Slug}}" data-public-url="{{.PublicURL}}" data-saved-name="{{.PublicSlug}}" data-protected="{{.Protected}}">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <input type="hidden" name="share_version" value="{{.ShareVersion}}">
 <div class="field">
@@ -63,7 +65,7 @@
 <option value="shared"{{if eq .Visibility "shared"}} selected{{end}}>Shared</option>
 <option value="protected"{{if eq .Visibility "protected"}} selected{{end}}{{if and (not .CanProtect) (not .Protected)}} disabled{{end}}>Shared with a password</option>
 </select>
-<p class="field-help" id="visibility-help">Visitors can read the page{{if .OffersOriginal}} and access the original file{{end}}. They see the byline unless you hide Cairn branding. Cairn keeps your request private.</p>
+<p class="field-help" id="visibility-help">Visitors can read the page{{if .OffersOriginal}} and access the original file{{end}}. Cairn keeps your request private.</p>
 {{with .Errors.visibility}}<p class="field-error" id="visibility-error" role="alert">{{.}}</p>{{end}}
 </div>
 <div class="field">
@@ -76,7 +78,7 @@
 {{if .Shared}}<button type="button" class="quiet copy-button" data-copy-value="{{.PublicURL}}" data-status="copy-status" hidden>{{icon "copy"}}<span class="copy-label">Copy link</span></button>{{end}}
 </div>
 <p class="field-error" id="link-name-error"{{if .Errors.public_slug}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.public_slug}}</span></p>
-<p class="field-help" id="link-help">Letters, numbers, dashes and underscores. A new name gives the page a new address.</p>
+<p class="field-help" id="link-help">Use letters, numbers, dashes and underscores.{{if .Shared}} Changing the name stops the old link from working.{{end}}</p>
 </div>
 <div class="field" id="password-setting">
 <label class="field-label" for="share-password">Password{{if .Protected}} <span class="field-badge">{{icon "lock"}}On</span>{{end}}</label>
@@ -90,9 +92,15 @@
 {{- end}}
 <p class="field-help" id="password-help">{{if not .CanProtect}}Passwords need a public address that starts with https://.{{else if .Protected}}Leave blank to keep the current password in protected mode. Choose Shared to remove it when you save.{{else}}For Shared with a password, enter at least 8 characters.{{end}}</p>
 </div>
+<div class="toggle-row branding-choice">
+<label class="toggle-text" for="hide-branding"><span class="field-label">Hide Cairn branding</span>
+<small class="field-help" id="branding-help">Hide the header, byline, toolbar and footer on this shared page. Your private reader stays the same.</small></label>
+<input type="checkbox" class="toggle" role="switch" id="hide-branding" name="hide_branding" value="1" aria-describedby="branding-help"{{if .Page.HideBranding}} checked{{end}}>
+<input type="hidden" name="hide_branding" value="0">
+</div>
 <div class="field share-image">
 <label class="field-label" for="share-image">Share image <span class="field-optional">Optional</span></label>
-<p class="field-help" id="share-image-help">{{if .Protected}}Your password keeps this image out of link previews.{{else}}Link previews can show this image even when you hide Cairn branding.{{end}} Use a 1200 × 630 PNG or JPEG up to 4 MiB.</p>
+<p class="field-help" id="share-image-help"><span id="image-visibility"{{if eq .Visibility "protected"}} hidden{{end}}>Link previews can show this image even when you hide Cairn branding.</span><span id="image-protected"{{if ne .Visibility "protected"}} hidden{{end}}>Password protection keeps this image out of link previews.</span> Use a 1200 × 630 PNG or JPEG up to 4 MiB.</p>
 <div class="share-image-picker">
 <img id="share-image-preview" alt="Share image preview"{{if .ShareImage}} src="{{.ShareImage}}"{{else}} hidden{{end}}>
 <div class="share-image-controls">
@@ -109,12 +117,7 @@
 </div>
 <p class="field-error" id="share-image-error"{{if .Errors.share_image}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.share_image}}</span></p>
 </div>
-<div class="toggle-row">
-<label class="toggle-text" for="hide-branding"><span class="field-label">Hide Cairn branding</span>
-<small class="field-help" id="branding-help">Show just the content at the public link. Hide the header, byline, scrolling toolbar and footer. Your private view stays the same.</small></label>
-<input type="checkbox" class="toggle" role="switch" id="hide-branding" name="hide_branding" value="1" aria-describedby="branding-help"{{if .Page.HideBranding}} checked{{end}}>
-<input type="hidden" name="hide_branding" value="0">
-</div>
+<p class="field-note share-warning" id="share-warning" role="status"{{if or (not .Protected) (eq .Visibility "protected")}} hidden{{end}}>{{icon "alert"}}<span>Saving removes the password. Anyone with the link will be able to read this page.</span></p>
 <div class="form-actions">
 <button name="action" value="sharing">{{if .Shared}}Save sharing{{else}}Share page{{end}}</button>
 {{if .Shared}}<button type="button" class="quiet copy-both" id="copy-both" hidden>{{icon "copy"}}<span class="copy-label">Copy link and password</span></button>{{end}}

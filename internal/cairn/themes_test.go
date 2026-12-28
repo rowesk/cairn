@@ -304,7 +304,7 @@ func TestSystemThemeFollowsEachDevice(t *testing.T) {
 	for _, server := range []*httptest.Server{private, public} {
 		code, h, body := request(t, server, "GET", "/shared", nil, "")
 		page := string(body)
-		if code != 200 || !strings.Contains(page, `<meta name="color-scheme" content="light dark">`) || !strings.Contains(page, `<meta name="theme-color" content="#eef2f5" media="(prefers-color-scheme: light)">`) || !strings.Contains(page, `<meta name="theme-color" content="#111b22" media="(prefers-color-scheme: dark)">`) {
+		if code != 200 || !strings.Contains(page, `<meta name="color-scheme" content="light dark">`) || !strings.Contains(page, `<meta name="theme-color" content="#fbfbf6" media="(prefers-color-scheme: light)">`) || !strings.Contains(page, `<meta name="theme-color" content="#0e2425" media="(prefers-color-scheme: dark)">`) {
 			t.Fatal("system page does not follow the device")
 		}
 		if !strings.Contains(page, `src="/_content/shared?scheme=auto"`) {
@@ -418,11 +418,56 @@ func TestSystemBlocksMatchDark(t *testing.T) {
 		return strings.Join(strings.Fields(body), " ")
 	}
 	tokens, _ := os.ReadFile(filepath.Join("ui", "tokens.css"))
-	if dark, system := block(string(tokens), `:root[data-theme="dark"],`), block(string(tokens), `:root[data-theme="system"] {`); dark != system || !strings.Contains(dark, "--bg: #111b22") {
+	if dark, system := block(string(tokens), `:root[data-theme="dark"],`), block(string(tokens), `:root[data-theme="system"] {`); dark != system || !strings.Contains(dark, "--bg: #0e2425") {
 		t.Fatalf("tokens.css: the System dark block differs from Dark\n%s\n%s", dark, system)
 	}
 	report, _ := os.ReadFile("report.css")
 	if dark, auto := block(string(report), `:root[data-report-scheme="dark"] {`), block(string(report), `:root[data-report-scheme="auto"] {`); dark != auto {
 		t.Fatalf("report.css: the auto block differs from dark\n%s\n%s", dark, auto)
+	}
+}
+
+// The shared shell preloads its interface faces. Only a page with prose
+// should need Source Serif, and Minimal should use only local system fonts.
+func TestThemeFontAssets(t *testing.T) {
+	private, public, closeApp := openThemed(t, t.TempDir())
+	defer closeApp()
+	_, page := fetch(t, private, "GET", "/settings", nil)
+	_, sheet := fetch(t, private, "GET", assetURL.FindString(string(page)), nil)
+	urls := map[string]string{}
+	for _, name := range []string{"hanken-grotesk", "bricolage-grotesque", "source-serif-4", "dm-sans-400", "dm-sans-500"} {
+		font := regexp.MustCompile(`url\((` + name + `\.[0-9a-f]{12}\.woff2)\)`).FindSubmatch(sheet)
+		if font == nil {
+			t.Fatalf("missing hashed face for %s", name)
+		}
+		urls[name] = "/_ui/" + string(font[1])
+		for _, server := range []*httptest.Server{private, public} {
+			res, body := fetch(t, server, "GET", urls[name], nil)
+			if res.StatusCode != 200 || res.Header.Get("Content-Type") != "font/woff2" || !strings.HasPrefix(string(body), "wOF2") {
+				t.Fatalf("%s on %s did not serve a WOFF2 font", name, server.URL)
+			}
+		}
+	}
+	for _, theme := range []string{"system", "cairn", "dark", "minimal", "futuristic"} {
+		if code, _, _ := authorForm(t, private, "/settings", url.Values{"action": {"themes"}, "theme": {theme}}, private.URL); code != 303 {
+			t.Fatal("save theme", theme, code)
+		}
+		want := []string{urls["hanken-grotesk"], urls["bricolage-grotesque"]}
+		switch theme {
+		case "minimal":
+			want = nil
+		case "futuristic":
+			want = []string{urls["dm-sans-400"], urls["dm-sans-500"]}
+		}
+		_, page := fetch(t, private, "GET", "/import", nil)
+		got := regexp.MustCompile(`<link rel="preload" href="([^"]+)" as="font"`).FindAllSubmatch(page, -1)
+		if len(got) != len(want) {
+			t.Fatalf("%s: got %d font preloads, want %d", theme, len(got), len(want))
+		}
+		for i, url := range want {
+			if string(got[i][1]) != url {
+				t.Errorf("%s: preloaded %s, want %s", theme, got[i][1], url)
+			}
+		}
 	}
 }
