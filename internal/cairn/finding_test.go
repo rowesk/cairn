@@ -543,7 +543,7 @@ func TestEditKeepsAddressDateSharingPasswordAndImages(t *testing.T) {
 	}
 	before, _ := a.s.getPage("lamp")
 	status, body := a.get(t, "/edit/lamp")
-	if status != 200 || !strings.Contains(body, "First draft.") || !strings.Contains(body, ">Lamp notes</textarea>") || !strings.Contains(body, `name="access" value="public" checked`) || !strings.Contains(body, "its password") || !strings.Contains(body, `action="/edit/lamp"`) {
+	if status != 200 || !strings.Contains(body, "First draft.") || !strings.Contains(body, ">Lamp notes</textarea>") || !strings.Contains(body, `name="access" value="protected" checked`) || !strings.Contains(body, "Visitors need the password") || !strings.Contains(body, `action="/edit/lamp"`) {
 		t.Fatalf("edit form: %d %s", status, body)
 	}
 	if !strings.Contains(body, `data-draft-base="`) || !strings.Contains(body, `<a class="back-link" href="/lamp">`) || !strings.Contains(body, `<span>Lamp notes</span></a>`) {

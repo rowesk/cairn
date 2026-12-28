@@ -19,6 +19,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 //go:embed ui/editor.html
@@ -48,8 +50,9 @@ type editorData struct {
 	// DraftKey keeps a saved page's browser draft by its id, not its
 	// address, so a new page that reuses a deleted page's link name never
 	// opens with the old draft.
-	DraftKey  string
-	Protected bool
+	DraftKey                       string
+	Protected, Protect, CanProtect bool
+	ShareVersion                   string
 	// Images already on the page stay on the server; the form sends only
 	// newly pasted ones. Kept lists their names for the preview.
 	Kept []string
@@ -74,6 +77,7 @@ func (d editorData) PublicHost() string {
 type editTarget struct {
 	page                 savedPage
 	shared, protected    bool
+	shareRevision        int64
 	publicSlug, template string
 	markdown             string
 	assets               map[string][]byte
@@ -127,7 +131,7 @@ func (s *Server) loadEditTarget(slug string) (*editTarget, error) {
 	}
 	t := &editTarget{page: p, assets: map[string][]byte{}}
 	var publicSlug sql.NullString
-	if err := s.db.QueryRow(`SELECT share_enabled,public_slug,coalesce(password_hash,'')!='' FROM pages WHERE id=?`, p.ID).Scan(&t.shared, &publicSlug, &t.protected); err != nil {
+	if err := s.db.QueryRow(`SELECT share_enabled,public_slug,coalesce(password_hash,'')!='',share_revision FROM pages WHERE id=?`, p.ID).Scan(&t.shared, &publicSlug, &t.protected, &t.shareRevision); err != nil {
 		return nil, err
 	}
 	t.publicSlug = publicSlug.String
@@ -170,7 +174,7 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 		s.methodNotAllowed(w, "GET, HEAD, POST")
 		return
 	}
-	d := editorData{ownerChrome: s.chrome(), Theme: s.themes().Admin, CSRF: s.formToken(), PublicReady: s.cfg.PublicBaseURL != "", PublicBase: s.cfg.PublicBaseURL, Errors: fieldErrors{}, Host: r.Host, Action: "/new"}
+	d := editorData{ownerChrome: s.chrome(), Theme: s.themes().Admin, CSRF: s.formToken(), PublicReady: s.cfg.PublicBaseURL != "", CanProtect: strings.HasPrefix(s.cfg.PublicBaseURL, "https://"), PublicBase: s.cfg.PublicBaseURL, Errors: fieldErrors{}, Host: r.Host, Action: "/new"}
 	back := "/new"
 	if target != nil {
 		p := target.page
@@ -180,6 +184,8 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 		d.DraftKey = "page:" + p.ID
 		d.Title, d.Markdown, d.Shared, d.Protected = p.Title, target.markdown, target.shared, target.protected
 		d.SavedTitle = p.Title
+		d.Protect = target.shared && target.protected
+		d.ShareVersion = shareVersion(p.ID, target.shareRevision)
 		if target.shared {
 			d.Slug = target.publicSlug
 		}
@@ -214,12 +220,37 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 	d.Markdown = r.FormValue("markdown")
 	d.Slug = strings.TrimSpace(r.FormValue("slug"))
 	d.Images = r.FormValue("images")
-	d.Shared = r.FormValue("access") == "public"
+	access := r.PostForm.Get("access")
+	version := r.PostForm.Get("share_version")
+	d.Shared = access == "public" || access == "protected"
+	d.Protect = access == "protected"
+	if target != nil && version == "" {
+		// Old editor forms called both kinds of sharing "public".
+		d.Protect = d.Shared && target.protected
+		version = d.ShareVersion
+	}
 	// Preview changes nothing, so it needs only the origin check: an old
 	// token never stops a preview.
+	if target != nil && version != d.ShareVersion && !preview {
+		d.Shared, d.Protected = target.shared, target.protected
+		d.Protect = d.Shared && d.Protected
+		d.Slug = target.publicSlug
+		d.Notice = failed(editorSharingChanged)
+		s.renderEditor(w, d, http.StatusConflict)
+		return
+	}
 	if !preview && !s.freshToken(r) {
 		d.Notice = informed("This form had expired, so the page wasn’t saved. Your writing is still here. Save it again.")
 		s.renderEditor(w, d, http.StatusForbidden)
+		return
+	}
+	if !preview && access != "" && access != "private" && access != "public" && access != "protected" {
+		if target != nil {
+			d.Shared, d.Protect = target.shared, target.shared && target.protected
+			d.Slug = target.publicSlug
+		}
+		d.Notice = failed("Choose who can open this page under Page access.")
+		s.renderEditor(w, d, http.StatusBadRequest)
 		return
 	}
 	prefs := s.preferences()
@@ -306,10 +337,33 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 			d.Errors["slug"], status = problem, code
 		}
 	}
-	if target != nil && d.Shared && !d.PublicReady {
-		d.Notice = failed("Public links aren’t set up on this server, so the page stays private. Choose Private under Page access, then save again.")
-		d.Errors["access"] = "unavailable"
+	if d.Shared && !d.PublicReady {
+		d.Notice = failed("Public links aren’t set up on this server. Choose Private, then save again.")
+		s.renderEditor(w, d, http.StatusServiceUnavailable)
+		return
 	}
+	password := r.PostForm.Get("password")
+	switch {
+	case !d.Protect && password != "":
+		d.Errors["password"] = "Choose Shared with a password to use the password you entered."
+	case d.Protect && !d.CanProtect && (password != "" || !d.Protected):
+		d.Errors["password"] = "Passwords need a public address that starts with https://."
+	case d.Protect && (password != "" || !d.Protected):
+		if problem := passwordProblem(password); problem != "" {
+			d.Errors["password"] = problem
+		} else if len(d.Errors) == 0 {
+			hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			if err != nil {
+				d.Errors["password"] = "Cairn couldn’t set the password. Try again."
+			} else {
+				in.OwnerPasswordHash = string(hash)
+			}
+		}
+	}
+	if target != nil {
+		in.EditorSharing = &editorSharing{version: version, shared: d.Shared, protect: d.Protect, name: d.Slug}
+	}
+
 	if len(d.Errors) == 0 {
 		result := httptest.NewRecorder()
 		save := r
@@ -324,13 +378,6 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 		if result.Code == http.StatusCreated || (target != nil && result.Code == http.StatusOK) {
 			var saved struct{ URL string }
 			if json.Unmarshal(result.Body.Bytes(), &saved) == nil {
-				if target != nil {
-					if notice := s.changeSharing(target, d.Shared, d.Slug); notice != nil {
-						d.Notice = notice
-						s.renderEditor(w, d, http.StatusInternalServerError)
-						return
-					}
-				}
 				// The reader confirms the save when it opens.
 				http.Redirect(w, r, savedURL(saved.URL), http.StatusSeeOther)
 				return
@@ -338,9 +385,22 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 		}
 		status = result.Code
 		field, message := publishProblem(result.Body.Bytes())
-		if field == "slug" {
+		switch field {
+		case "slug":
 			d.Errors["slug"] = message
-		} else {
+		case "editor_share":
+			// Keep the submitted writing, but load the current access choice.
+			s.mu.RLock()
+			current, err := s.loadEditTarget(target.page.Slug)
+			s.mu.RUnlock()
+			if err == nil {
+				d.Shared, d.Protected = current.shared, current.protected
+				d.Protect = d.Shared && d.Protected
+				d.Slug = current.publicSlug
+				d.ShareVersion = shareVersion(current.page.ID, current.shareRevision)
+			}
+			d.Notice = failed(message)
+		default:
 			d.Notice = failed(message)
 		}
 	}
@@ -350,28 +410,13 @@ func (s *Server) editor(w http.ResponseWriter, r *http.Request, target *editTarg
 	s.renderEditor(w, d, status)
 }
 
-// changeSharing applies the access chosen in the editor to a saved page.
-// The password stays as it was. It returns a notice when nothing could be
-// changed.
-func (s *Server) changeSharing(target *editTarget, shared bool, name string) *notice {
-	if shared == target.shared && (!shared || name == "" || name == target.publicSlug) {
-		return nil
-	}
-	if name == "" {
-		name = target.publicSlug
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var err error
-	if shared {
-		_, err = s.db.Exec(`UPDATE pages SET share_enabled=1,public_slug=?,share_revision=share_revision+1 WHERE id=?`, name, target.page.ID)
-	} else {
-		_, err = s.db.Exec(`UPDATE pages SET share_enabled=0,share_revision=share_revision+1 WHERE id=?`, target.page.ID)
-	}
-	if err != nil {
-		return failed("Your writing was saved, but sharing didn’t change. Open Manage page to change it.")
-	}
-	return nil
+const editorSharingChanged = "Sharing changed since you opened the editor. Check Page access before saving your writing."
+
+// editorSharing carries an editor's access choice into the same transaction
+// that saves the writing. The API never supplies it.
+type editorSharing struct {
+	version, name   string
+	shared, protect bool
 }
 
 // previewMessage answers a preview the editor cannot render with one plain

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keep new owner imports private. Existing shares stay as they were. Review older files in **Shared** if you expected them to be private.
+- Set the public link and password before sharing from Manage or the editor. Disable copying an edited link until you save it. Make immediate publication explicit for new short links.
+- Keep access labels, long titles and link controls readable on narrow screens.
+
 - Set a custom link preview under Manage page → Sharing. Agents can include a PNG or JPEG on creation with `share_image` or `-share-image`. Password-protected pages never serve the custom image.
 
 - Agents can hide Cairn branding when sharing a new page or file. Send `hide_branding: true` with `share_enabled: true`, or use `cairn publish -share -hide-branding` for Markdown and HTML. Replacements keep the owner's choice.

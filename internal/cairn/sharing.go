@@ -5,8 +5,30 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
+
+// shareVersion also checks identity when a deleted page's link name is reused.
+func shareVersion(id string, revision int64) string {
+	return id + ":" + strconv.FormatInt(revision, 10)
+}
+
+// savePageAccess changes the public address and password inside the caller's
+// transaction. An empty new hash preserves the current password unless the
+// owner explicitly removed it.
+func savePageAccess(tx *sql.Tx, id string, shared bool, name, hash string, removePassword bool) error {
+	if !shared {
+		_, err := tx.Exec(`UPDATE pages SET share_enabled=0,share_revision=share_revision+1 WHERE id=?`, id)
+		return err
+	}
+	_, err := tx.Exec(`UPDATE pages SET share_enabled=1,public_slug=?,
+		password_hash=CASE WHEN ? THEN ? WHEN ? THEN NULL ELSE password_hash END,
+		password_checked=CASE WHEN ? THEN ? WHEN ? THEN '' ELSE password_checked END,
+		share_revision=share_revision+1 WHERE id=?`,
+		name, hash != "", hash, removePassword, hash != "", passwordStamp(hash), removePassword, id)
+	return err
+}
 
 // PublicHandler has no private library, metadata or management routes.
 // Its responses are compressed like the private listener's.

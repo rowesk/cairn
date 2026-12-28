@@ -269,7 +269,7 @@
  document.addEventListener('submit', event => {
   const form = event.target;
   if (!form.noValidate) return;
-  // A button that skips the checks (Remove password, Preview) skips them here too.
+  // A button that skips the checks, such as Preview, skips them here too.
   if (event.submitter?.formNoValidate) return;
   const fields = [...form.elements].filter(el => el.matches('input, select, textarea') && el.id);
   const wrong = [];

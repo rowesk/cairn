@@ -34,8 +34,8 @@ module.exports = async function checkPublicDisplay(browser, base, publicBase) {
    const response = await fetch(base + '/import', {method:'POST',headers:{Origin:base},body:form,redirect:'manual'});
    assert.equal(response.status,303);
    await owner.goto(base + '/manage/' + slug + '#sharing');
-   const sharing = owner.getByRole('switch',{name:'Sharing',exact:true});
-   if (await sharing.getAttribute('aria-checked') === 'false') await sharing.click();
+   await owner.locator('.sharing-setup summary').click();
+   await owner.getByRole('button',{name:'Share page',exact:true}).click();
    await owner.locator('#hide-branding').waitFor();
   }
   await homepage(true);
@@ -115,17 +115,18 @@ module.exports = async function checkPublicDisplay(browser, base, publicBase) {
 
   // A password still protects the unbranded page and its original file.
   await owner.goto(base + '/manage/plain-image');
+  await owner.locator('#share-visibility').selectOption('protected');
   await owner.locator('#share-password').fill('sample-password');
   await owner.getByRole('button',{name:'Save sharing',exact:true}).click();
-  await owner.locator('#sharing .remove-password').waitFor();
+  await owner.locator('#sharing-state').getByText('Shared with a password.',{exact:true}).waitFor();
   const response = await visitor.goto(publicBase + '/plain-image');
   assert.equal(response.status(),401);
   assert.equal(await visitor.locator('.brand, .gate-portrait, meta[property="og:image"]').count(),0);
   await visitor.locator('#gate-password').fill('sample-password');
   await visitor.getByRole('button',{name:'Unlock page'}).click();
   await visitor.waitForFunction(()=>document.querySelector('.content-only img')?.naturalWidth === 1);
-  await owner.getByRole('switch',{name:'Sharing',exact:true}).click();
-  await owner.locator('#hide-branding').waitFor({state:'detached'});
+  await owner.getByRole('button',{name:'Stop sharing',exact:true}).click();
+  await owner.locator('#hide-branding').waitFor({state:'hidden'});
   for (const path of ['/plain-image','/plain-image.png']) {
    assert.equal((await visitor.goto(publicBase + path)).status(),404);
   }

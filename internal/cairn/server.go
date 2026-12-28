@@ -81,6 +81,9 @@ type publication struct {
 	TargetURL    string            `json:"-"`
 	// ImportedHTML is set only by the owner import path, never from JSON.
 	ImportedHTML bool `json:"-"`
+	// EditorSharing and OwnerPasswordHash are set by the owner editor only.
+	EditorSharing     *editorSharing `json:"-"`
+	OwnerPasswordHash string         `json:"-"`
 	// OwnerWritten marks a page the owner wrote or imported in Cairn. It may
 	// have no original request; the API always needs one.
 	OwnerWritten    bool              `json:"-"`
@@ -557,24 +560,43 @@ func (s *Server) savePublication(w http.ResponseWriter, r *http.Request, in publ
 			return
 		}
 	}
-	// Files and links the owner creates are shared at once. Agent
-	// uploads stay private until the owner asks, as pages do.
-	autoShare := (in.File || in.TargetURL != "") && in.OwnerWritten && !replace
-	if autoShare {
-		in.Share = true
-		for in.TargetURL == "" {
-			in.PublicSlug, err = s.randomSlug()
-			if err != nil || in.PublicSlug != in.Slug {
-				break
+	if access := in.EditorSharing; access != nil {
+		var shared, protected bool
+		var name string
+		var revision int64
+		if err := s.db.QueryRow(`SELECT share_enabled,coalesce(nullif(public_slug,''),slug),coalesce(password_hash,'')!='',share_revision FROM pages WHERE id=?`,
+			previous.ID).Scan(&shared, &name, &protected, &revision); err != nil {
+			writeAPIError(w, http.StatusInternalServerError, ErrStorageUnavailable, "Cairn could not check sharing. Try again.", true)
+			return
+		}
+		if shareVersion(previous.ID, revision) != access.version {
+			writeAPIErrorField(w, http.StatusConflict, ErrValidationFailed, "editor_share", editorSharingChanged, false)
+			return
+		}
+		if access.name == "" {
+			access.name = name
+		}
+		if access.shared && (!shared || access.name != name) {
+			if status, problem := s.linkNameProblem(access.name, previous.ID); problem != "" {
+				code := ErrValidationFailed
+				switch status {
+				case http.StatusConflict:
+					code = ErrSlugConflict
+				case http.StatusInternalServerError:
+					code = ErrStorageUnavailable
+				}
+				writeAPIErrorField(w, status, code, "slug", problem, false)
+				return
 			}
 		}
-		if err != nil {
-			writeAPIError(w, http.StatusInternalServerError, ErrLinkAllocationFailed, "Cairn could not choose a free address. Try again.", true)
-			return
+		// The public listener checks the page's sharing revision. Preserve
+		// existing visitor sessions when the owner only changes the writing.
+		if access.shared == shared && (!access.shared || (access.name == name && access.protect == protected && in.OwnerPasswordHash == "")) {
+			in.EditorSharing = nil
 		}
 	}
 	if in.Share {
-		if replace || (s.cfg.PublicBaseURL == "" && !autoShare) {
+		if replace || s.cfg.PublicBaseURL == "" {
 			writeAPIError(w, http.StatusServiceUnavailable, ErrSharingUnavailable, "public sharing is not configured yet", true)
 			return
 		}
@@ -648,6 +670,12 @@ func (s *Server) savePublication(w http.ResponseWriter, r *http.Request, in publ
 				}
 				return nil
 			}(), sourceName, derivedVersion, stamp, opened, now, in.File, fileName, fileSize, kind, in.TargetURL)
+		}
+		if err == nil && in.EditorSharing != nil {
+			access := in.EditorSharing
+			err = savePageAccess(tx, id, access.shared, access.name, in.OwnerPasswordHash, access.shared && !access.protect)
+		} else if err == nil && !replace && in.OwnerPasswordHash != "" {
+			err = savePageAccess(tx, id, true, in.PublicSlug, in.OwnerPasswordHash, false)
 		}
 		if err == nil && !replace && in.ShareImage != nil {
 			err = saveShareImage(tx, id, in.ShareImage)

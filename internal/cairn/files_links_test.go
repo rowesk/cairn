@@ -56,10 +56,15 @@ func TestFilesAndLinksCreationSharing(t *testing.T) {
 	if c, b := ownerImport(t, private, "owner.zip", []byte("PKfixture"), [2]string{"slug", "owner-file"}); c != 303 {
 		t.Fatal(c, b)
 	}
-	if c, _, _ := request(t, public, "GET", "/owner-file.zip", nil, ""); c != 200 {
-		t.Fatal("owner file not shared", c)
+	for _, path := range []string{"/owner-file", "/owner-file.zip", "/owner-file?download=1"} {
+		if c, _, _ := request(t, public, "GET", path, nil, ""); c != 404 {
+			t.Fatalf("owner import exposed %s: %d", path, c)
+		}
+		if c, _, _ := request(t, private, "GET", path, nil, ""); c != 200 {
+			t.Fatalf("private import unavailable %s: %d", path, c)
+		}
 	}
-	c, _, b = postForm(t, private, "/new-link", url.Values{"csrf": {formToken(t, private)}, "url": {"https://example.org/owner"}, "slug": {"owner-link"}}, private.URL)
+	c, _, b = postForm(t, private, "/new-link", url.Values{"csrf": {formToken(t, private)}, "url": {"https://example.org/owner"}, "slug": {"owner-link"}, "action": {"share"}}, private.URL)
 	if c != 303 {
 		t.Fatal(c, b)
 	}

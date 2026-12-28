@@ -60,7 +60,7 @@ Cairn stores each page as rendered HTML. Pages saved before these changes keep t
 
 ## Imports
 
-Import accepts any file up to 512 MiB. Cairn opens a file as a page when it can: UTF-8 HTML up to 25 MiB, other UTF-8 text up to 2 MiB and DOCX up to 10 MiB. Images become file pages. Owner file uploads are shared on creation. Imported readable pages stay private. Everything else, including those types over their limits, becomes a file page with a filetype icon, the filename, size and a **Download** button. Tick **Save as a file page, even if Cairn can open it** to keep a file you could otherwise read as a page, such as a Markdown file you want to hand on unchanged. Supporting images must fit 4 MiB each.
+Import accepts any file up to 512 MiB. Cairn opens a file as a page when it can: UTF-8 HTML up to 25 MiB, other UTF-8 text up to 2 MiB and DOCX up to 10 MiB. Images become file pages. All imports start private. Use **Manage page → Set up sharing** to share a file or page. Everything else, including those types over their limits, becomes a file page with a filetype icon, the filename, size and a **Download** button. Tick **Save as a file page, even if Cairn can open it** to keep a file you could otherwise read as a page, such as a Markdown file you want to hand on unchanged. Supporting images must fit 4 MiB each.
 
 | File | Reading view |
 | --- | --- |
@@ -88,7 +88,7 @@ Shared file pages allow downloads behind the same password checks. Other origina
 
 Missing titles, empty pages and address problems show beside their field when you save, in Cairn's words. Nothing is sent until they are fixed.
 
-**Private** in the toolbar opens Page access: **Private** (only your devices) or **Shared** (anyone with the link; your library stays private). It shows the public link the page will have, and while you type a link name it checks it against your other pages, so a name another page uses says so before you save. A blank link name lets Cairn choose one. Choosing Shared changes the save button to **Save & share**. Shared is only available once the public listener is configured.
+Open **Page access** from the toolbar. New pages start **Private**. With public sharing configured, choose **Shared** for anyone with the link or **Shared with a password** to require a password from the first visit. Passwords require an HTTPS public address and at least eight characters. Cairn checks the link name as you type. Leave it blank for a random name. **Save & share** applies access and saves the page together.
 
 Paste PNG, JPEG, GIF or WebP images into the body. Cairn inserts an image reference and attaches the image to the page. Each image must fit 4 MiB, up to 32 images and 12 MiB in all.
 
@@ -96,7 +96,7 @@ The browser keeps unsaved writing for each page separately, so a reload or a cra
 
 ### Editing a saved page
 
-Pages written in the editor, and pages imported from a Markdown file, keep their Markdown. Open **Edit** from the page's menu in the library, from Manage page, or from the reader. The editor reopens with the title, Markdown, images and access. **Save changes** replaces the page and returns to it. The page keeps its address, its date, its sharing and link name, and its password. Images stay while the Markdown still refers to them by name or original web URL. Choosing Private in Page access stops sharing; choosing Shared shares it at the link name shown.
+Pages written in the editor, and pages imported from a Markdown file, keep their Markdown. Open **Edit** from the page's menu in the library, from Manage page, or from the reader. The editor reopens with the title, Markdown, images and access. **Save changes** replaces the page and returns to it. The page keeps its date and private address. Images stay while the Markdown still refers to them by name or original web URL. In **Page access**, leave the password blank in protected mode to keep the current password. Choosing **Shared** removes password protection on save. Choosing **Private** stops sharing on save.
 
 Markdown that agents send through the API is kept too, so their pages can be edited here. Pages Cairn cannot edit say why on Manage page in one sentence: custom HTML, Markdown an agent sent before Cairn kept a copy, or a file imported in another format such as a Word document. Ask the agent for a new version, or change the original and import it again.
 
@@ -183,6 +183,6 @@ Pages, Files and Links have separate tabs, each with Shared and Archive filters.
 
 File pages show previews for images, PDFs, video and audio. Copy direct link copies the stored file address, such as `/abc.pdf`. HTML imports up to 25 MiB remain report pages and also have direct `.html` addresses. Larger HTML uploads become file pages. Direct HTML and SVG use a sandbox without `allow-same-origin`, with network connections and form submissions blocked. Download always keeps the original bytes.
 
-New link in the Links tab takes a target URL and optional link name. Cairn accepts HTTP and HTTPS targets, refuses credentials and local public link paths, and never fetches the target. Owner-created links are shared immediately. Open a link in the private library to edit its target, copy its public address, stop sharing, archive or delete it. Links have no passwords. Archiving keeps their public redirects working; stopping sharing returns 404 publicly.
+New link in the Links tab takes a target URL and optional link name. Cairn accepts HTTP and HTTPS targets, refuses credentials and local public link paths, and never fetches the target. With public sharing configured, **Create and share link** starts the redirect immediately. Otherwise, **Save private link** keeps it in your library. Open a link in the private library to edit its target, copy its public address, stop sharing, archive or delete it. Links have no passwords. Archiving keeps their public redirects working; stopping sharing returns 404 publicly.
 
 Settings includes Storage, with total stored bytes, pages, files, everything else, free disk space and the ten largest files. Archived files still use space. The figures count stored bytes rather than filesystem allocation blocks.

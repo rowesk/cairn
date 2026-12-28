@@ -13,6 +13,7 @@
 {{- define "main" -}}
 <form method="post" action="{{.Action}}" id="editor-form" class="editor" novalidate{{if .Editing}} data-page="{{.Page}}" data-draft-base="{{.DraftBase}}" data-draft-key="{{.DraftKey}}"{{end}}>
 <input type="hidden" name="csrf" value="{{.CSRF}}">
+{{if .Editing}}<input type="hidden" name="share_version" value="{{.ShareVersion}}">{{end}}
 <div class="editor-toolbar">
 <h1>{{if .Editing}}Edit page{{else}}New page{{end}}</h1>
 <div class="editor-actions">
@@ -21,7 +22,7 @@
 <button class="mode" id="preview-button" formaction="{{.Action}}?preview=1" formtarget="editor-preview" formnovalidate aria-keyshortcuts="Meta+P Control+P">Preview</button>
 <button type="button" class="mode" id="split-button" aria-pressed="false" hidden>Side by side</button>
 </div>
-<button type="button" class="access-trigger" id="access-trigger" popovertarget="sharing-panel" aria-label="Page access and link name" aria-expanded="false">
+<button type="button" class="access-trigger" id="access-trigger" popovertarget="sharing-panel" aria-label="Page access and link name" aria-describedby="save-access" aria-expanded="false">
 <span id="access-private-icon"{{if .Shared}} hidden{{end}}>{{icon "lock"}}</span>
 <span id="access-public-icon"{{if not .Shared}} hidden{{end}}>{{icon "link"}}</span>
 <span id="access-label">{{if .Shared}}Shared{{else}}Private{{end}}</span>
@@ -43,11 +44,22 @@
 <span><strong>Private</strong><small>Only your devices can open it.</small></span>
 </label>
 <label class="access-choice">
-<input type="radio" name="access" value="public" {{if .Shared}}checked{{end}} {{if not .PublicReady}}disabled{{end}}>
+<input type="radio" name="access" value="public" {{if and .Shared (not .Protect)}}checked{{end}} {{if not .PublicReady}}disabled{{end}}>
 <span>{{icon "link"}}</span>
-<span><strong>Shared</strong><small>{{if not .PublicReady}}Sharing needs a public address set up on the server first.{{else if .Protected}}Anyone with the link and its password can read it. Your library stays private.{{else}}Anyone with the link can read it. Your library stays private.{{end}}</small></span>
+<span><strong>Shared</strong><small>{{if not .PublicReady}}Sharing needs a public address set up on the server first.{{else}}Anyone with the link can read it.{{end}}</small></span>
+</label>
+<label class="access-choice">
+<input type="radio" name="access" value="protected"{{if .Protect}} checked{{end}}{{if and (not .CanProtect) (not .Protected)}} disabled{{end}}>
+<span>{{icon "lock"}}</span>
+<span><strong>Shared with a password</strong><small>{{if or .CanProtect .Protected}}Visitors need the password to read it.{{else}}Password protection needs an HTTPS public address.{{end}}</small></span>
 </label>
 </fieldset>
+<div class="field editor-password" id="editor-password-field">
+<label for="editor-password">Password</label>
+<input type="password" id="editor-password" name="password" autocomplete="new-password" aria-describedby="editor-password-help{{if .Errors.password}} editor-password-error{{end}}"{{if .Errors.password}} aria-invalid="true"{{end}}>
+<p class="field-help" id="editor-password-help">{{if .Protected}}Leave blank to keep the current password in protected mode.{{else}}For Shared with a password, enter at least 8 characters.{{end}}</p>
+{{with .Errors.password}}<p class="field-error" id="editor-password-error" role="alert">{{icon "alert"}}<span>{{.}}</span></p>{{end}}
+</div>
 <div class="address-settings">
 <label for="page-slug" id="address-label">Link name</label>
 <div class="address-field" id="address-field"{{if and .Editing (not .Shared)}} hidden{{end}}>
@@ -74,7 +86,7 @@
 </div>
 <p class="field-error editor-field-error" id="markdown-error"{{if .Errors.markdown}} role="alert"{{else}} hidden{{end}}>{{icon "alert"}}<span>{{.Errors.markdown}}</span></p>
 <footer class="editor-foot">
-<p id="writing-hint"><span id="save-access">Markdown · {{if .Shared}}Shared{{else}}Private{{end}}{{if not .Editing}} when saved{{end}}</span></p>
+<p id="writing-hint"><span id="save-access">Markdown · {{if .Protect}}Shared with a password{{else if .Shared}}Shared{{else}}Private{{end}}{{if not .Editing}} when saved{{end}}</span></p>
 <button type="button" class="text-button help-button" popovertarget="format-help">{{icon "help"}}Formatting help</button>
 </footer>
 </div>

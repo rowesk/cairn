@@ -222,7 +222,7 @@
 {{- if .Shared}}
 <button type="button" class="button quiet copy-link" data-copy-link hidden>{{template "copy-label"}}</button>{{if .DirectLink}}<button type="button" class="button quiet copy-link" data-copy-link="{{.DirectLink}}" hidden>{{template "direct-copy-label"}}</button>{{end}}
 {{- else}}
-<a class="button quiet" href="/manage/{{.Slug}}#sharing">{{icon "share"}}Share page</a>
+<a class="button quiet" href="/manage/{{.Slug}}#sharing">{{icon "share"}}Set up sharing</a>
 {{- end}}
 {{- if .Editable}}
 <a class="button quiet" href="/edit/{{.Slug}}">{{icon "edit"}}Edit page</a>
