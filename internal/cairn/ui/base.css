@@ -71,12 +71,14 @@ summary {
   color: var(--ink);
 }
 
-::-webkit-scrollbar {
+/* Let the browser reserve its native track on the library. WebKit
+   discards the gutter when a custom root scrollbar is hidden by a dialog. */
+:where(html:not(:has(.traverse-library)), body:not(.traverse-library), body *)::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
-::-webkit-scrollbar-thumb {
+:where(html:not(:has(.traverse-library)), body:not(.traverse-library), body *)::-webkit-scrollbar-thumb {
   background: var(--scrollbar);
   border-radius: var(--radius-control);
 }

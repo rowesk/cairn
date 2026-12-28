@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Open files directly in the private reader. Choose **Preview file** or press **Space** to see the same player or image in the desktop drawer. Switching files or closing the drawer stops playback.
+- Give the library more room on wide screens and keep the panorama and controls in place when filtering or opening search.
+
 ## v0.4.1
 
 - Open unbranded shared HTML files full-screen at the owner’s private address. Previously, that address only offered a download. Use **Manage page → File controls** for the private reader and original download.

@@ -286,8 +286,11 @@ func TestFilePageImportRouting(t *testing.T) {
 				t.Fatal(c, b)
 			}
 			_, _, reader := request(t, srv, "GET", "/"+tc.slug, nil, "")
-			if strings.Contains(string(reader), `class="file-page"`) != tc.file || strings.Contains(string(reader), "<iframe") == tc.file {
+			if strings.Contains(string(reader), `class="file-page"`) != tc.file || strings.Contains(string(reader), `class="report-frame"`) == tc.file {
 				t.Fatalf("file page = %v expected", tc.file)
+			}
+			if tc.slug == "notes" && !strings.Contains(string(reader), `sandbox src="/notes.md"`) {
+				t.Fatal("expected a sandboxed plain-text file preview")
 			}
 			c, _, got := request(t, srv, "GET", "/"+tc.slug+"?download=1", nil, "")
 			if c != 200 || !bytes.Equal(got, tc.data) {

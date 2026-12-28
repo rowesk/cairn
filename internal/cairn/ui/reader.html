@@ -221,11 +221,7 @@
 </nav>
 {{- end}}
 {{if .File}}
-{{if eq .Preview "image"}}<img class="file-preview" src="{{.DirectPath}}" alt="{{.Title}}">
-{{else if eq .Preview "pdf"}}<iframe class="file-preview file-preview-document" src="{{.DirectPath}}" title="{{.Title}}"></iframe>
-{{else if eq .Preview "video"}}<video class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></video>
-{{else if eq .Preview "audio"}}<audio class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></audio>{{end}}
-<div class="file-card">{{fileIcon .FileName}}<div class="file-details"><p class="file-name">{{.FileName}}</p><p class="file-facts">{{fileType .FileName}} · {{fileSize .FileSize}}</p></div><a class="button file-download" href="/{{.Slug}}?download=1" download>{{icon "download"}}<span>Download</span></a></div>{{else}}<iframe referrerpolicy="no-referrer" class="report-frame" title="{{.Title}}" name="report" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.FrameSrc}}"></iframe>{{end}}
+{{template "file-content" .}}{{else}}<iframe referrerpolicy="no-referrer" class="report-frame" title="{{.Title}}" name="report" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.FrameSrc}}"></iframe>{{end}}
 </main>
 {{- if .Owner}}
 <footer class="reader-end">
