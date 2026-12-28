@@ -35,7 +35,7 @@ Download the Linux archive and `checksums.txt` from [GitHub Releases](https://gi
 On ARM64, with both files in the current directory, set `VERSION` to the version in the archive's name.
 
 ```sh
-VERSION=v0.4.0   # the version in the archive's name
+VERSION=v0.4.1   # the version in the archive's name
 sha256sum --ignore-missing --check checksums.txt
 # Check that your archive reports OK before continuing.
 tar -xzf cairn_${VERSION}_linux_arm64.tar.gz
@@ -80,7 +80,7 @@ To send one page to a friend without opening the rest of your library, start Cai
 
 Open **Manage page → Preview as visitor** to check the saved page without changing who can read it. Under **Set up sharing**, choose the link name and who can read the page, then select **Share page**. Choose **Shared with a password** to protect the link from the first visit. Your request stays private. Shared file pages offer their file for download. Other pages keep their original source private. Agents publish privately by default and can share a new page only when you ask. The [sharing guide](docs/sharing.md) covers the setup.
 
-For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. Your own reader keeps its controls. You can also ask an agent to share a new page or file without Cairn branding. The [publishing guide](docs/publishing.md#sharing-a-new-page) covers both options.
+For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. For shared HTML stored as a file, your private link also opens the document full-screen. **Manage page → File controls** opens the private reader. You can also ask an agent to share a new page or file without Cairn branding. The [publishing guide](docs/publishing.md#sharing-a-new-page) covers both options.
 
 Choose a **Share image** under **Manage page → Sharing** to set the picture people see in link previews. Upload a screenshot or ask an agent to include a cover when publishing. The image works with branding hidden. Password-protected pages keep it private. See [link previews](docs/sharing.md#link-previews).
 

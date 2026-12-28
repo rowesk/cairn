@@ -149,3 +149,58 @@ func TestContentOnlyFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestUnbrandedHTMLFileAtOwnerAddress(t *testing.T) {
+	private, public := startShared(t)
+	const data = "<!doctype html><title>Journey</title><h1>Start</h1>"
+	if code, _ := ownerImport(t, private, "journey.html", []byte(data), [2]string{"slug", "journey"}, [2]string{"as_file", "1"}); code != 303 {
+		t.Fatal(code)
+	}
+	get := func(server *httptest.Server, path string, code int) string {
+		t.Helper()
+		c, _, body := request(t, server, "GET", path, nil, "")
+		if c != code {
+			t.Fatalf("%s: %d", path, c)
+		}
+		return string(body)
+	}
+	card := func(path string) {
+		t.Helper()
+		body := get(private, path, 200)
+		if !strings.Contains(body, `class="file-card"`) || !strings.Contains(body, `href="/journey?download=1"`) {
+			t.Fatalf("missing owner actions on %s", path)
+		}
+	}
+	card("/journey")
+	get(public, "/journey", 404)
+	if code := ownerPost(t, private, "journey", url.Values{"action": {"sharing"}, "visibility": {"shared"}, "public_slug": {"itinerary"}, "hide_branding": {"1"}}); code != 303 {
+		t.Fatal(code)
+	}
+	for _, tc := range []struct {
+		srv       *httptest.Server
+		path, src string
+	}{
+		{private, "/journey", "/journey.html"}, {public, "/itinerary?reader=1", "/itinerary.html"},
+	} {
+		body := get(tc.srv, tc.path, 200)
+		checkNoBrand(t, body)
+		if !strings.Contains(body, `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="`+tc.src+`"`) || strings.Contains(body, "reader-queue") {
+			t.Errorf("expected a sandboxed content-only frame at %s", tc.path)
+		}
+		if got := get(tc.srv, tc.src, 200); got != data {
+			t.Errorf("changed original HTML at %s", tc.src)
+		}
+	}
+	if !strings.Contains(get(private, "/manage/journey", 200), `href="/journey?reader=1"`) {
+		t.Error("owner has no way back to the file controls")
+	}
+	card("/journey?reader=1")
+	if got := get(private, "/journey?download=1", 200); got != data {
+		t.Error("download changed")
+	}
+	if code := ownerPost(t, private, "journey", url.Values{"action": {"unshare"}}); code != 303 {
+		t.Fatal(code)
+	}
+	card("/journey")
+	get(public, "/itinerary", 404)
+}

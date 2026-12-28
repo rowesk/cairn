@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.4.1
+
+- Open unbranded shared HTML files full-screen at the owner’s private address. Previously, that address only offered a download. Use **Manage page → File controls** for the private reader and original download.
+
 ## v0.4.0
 
 - Traverse brings pages, files and short links into one dated list. Filter by type and author, combine Starred with Shared, and see who created each item and who can open it. Existing libraries get an empty set of stars.

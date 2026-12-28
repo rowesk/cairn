@@ -69,7 +69,22 @@ module.exports = async function checkPublicDisplay(browser, base, publicBase) {
     assert.deepEqual(await visitor.evaluate(()=>[document.documentElement.scrollHeight,scrollY,document.querySelector('iframe').clientHeight]),[800,0,800]);
     assert.equal(await visitor.locator('header,footer,.compact-reader,script,button').count(),0);
    }
+   if (asFile) {
+    await owner.goto(base+'/'+slug);
+    const frame=owner.frames()[1];
+    await frame.locator('body[data-ready=yes]').waitFor();
+    assert.equal(await owner.locator('.file-card,#reader-queue,.reader-cover').count(),0);
+    assert(await frame.evaluate(()=>{try{return !parent.document.body}catch{return true}}));
+    assert.equal(await frame.evaluate(()=>{scrollTo(0,900);return scrollY}),900);
+    await owner.goto(base+'/manage/'+slug);
+    await owner.getByRole('link',{name:'File controls'}).click();
+    await owner.locator('.file-download').waitFor();
+   }
    await branding(slug,false);
+   if (asFile) {
+    await owner.goto(base+'/'+slug);
+    await owner.locator('.file-download').waitFor();
+   }
    await visitor.goto(publicBase + '/' + slug);
    await visitor.locator('.reader-cover').waitFor();
   }
