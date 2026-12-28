@@ -152,7 +152,11 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	d := readerData{Title: p.Title, Agent: p.Agent, CreatedAt: p.CreatedAt, Slug: route, FileName: p.FileName, Owner: owner, Shared: shared, Protected: protected, Link: link, File: p.File && p.FileName != "", FileSize: p.FileSize}
 	if ext := directExtension(p); d.File && ext != "" {
 		d.DirectLink, d.DirectPath = link+ext, "/"+route+ext
-		d.Preview = filePreview(p.FileName)
+		if owner {
+			d.Preview = ownerFilePreview(p.FileName, p.FileSize)
+		} else {
+			d.Preview = filePreview(p.FileName)
+		}
 	}
 	if !owner {
 		d.PreviewOnly = strings.HasPrefix(r.URL.Path, "/manage/")
@@ -244,6 +248,9 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 	}
 	if owner {
 		filePolicy += " connect-src 'self';"
+		if d.Preview == "pdf" {
+			filePolicy += " object-src 'self';"
+		}
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-src 'self'; "+uiAssetPolicy+"; "+filePolicy+" base-uri 'none'; form-action "+formAction+"; frame-ancestors 'none'")
 	if d.HideBranding {
@@ -348,6 +355,21 @@ func (s *Server) readerNeighbours(p savedPage) (archived bool, previous, next *r
 // the normal owner tools available from Manage.
 func (p savedPage) HTMLFile() bool {
 	return p.File && directType(p.FileName) == "text/html; charset=utf-8"
+}
+
+// Keep public readers on their saved presentation. The private file page
+// and quick preview also show sandboxed HTML and small plain-text files.
+func ownerFilePreview(name string, size int64) string {
+	typ := ownerDirectType(name)
+	switch typ {
+	case "text/html; charset=utf-8":
+		return "html"
+	case "text/plain; charset=utf-8":
+		if size > 0 && size <= 1<<20 {
+			return "text"
+		}
+	}
+	return previewForType(typ)
 }
 
 func (s *Server) ownerReader(w http.ResponseWriter, r *http.Request, p savedPage) {

@@ -14,8 +14,8 @@ import (
 	"unicode/utf8"
 )
 
-// File pages keep one uploaded file as the page itself: an icon, title and
-// download button instead of rendered report HTML.
+// File pages keep the original upload. The reader and library drawer
+// pair a browser preview, when available, with the file card and download.
 const maxFileBytes = 512 << 20
 
 // Supporting images held in memory per request, and the whole request:
@@ -147,7 +147,7 @@ func (s *Server) spool(part io.Reader) (string, int64, error) {
 }
 
 // filePublication turns a spooled upload into a publication whose saved HTML
-// is a short description, used for library previews and the content route.
+// is a short description for the legacy content route.
 func filePublication(in *publication, f uploadedFile) error {
 	if f.Size == 0 {
 		return fmt.Errorf("the file is empty")
@@ -318,8 +318,41 @@ func directType(name string) string {
 	return ""
 }
 
+// The owner can try more formats without changing how existing public
+// addresses serve their originals. Browser support varies by platform.
+func ownerDirectType(name string) string {
+	switch fileExt(name) {
+	case "bmp":
+		return "image/bmp"
+	case "heic":
+		return "image/heic"
+	case "heif":
+		return "image/heif"
+	case "tif", "tiff":
+		return "image/tiff"
+	case "m4v":
+		return "video/mp4"
+	case "mkv":
+		return "video/x-matroska"
+	case "avi":
+		return "video/x-msvideo"
+	case "aac":
+		return "audio/aac"
+	case "opus":
+		return "audio/ogg"
+	case "aiff", "aif":
+		return "audio/aiff"
+	case "tsv", "php", "swift":
+		return "text/plain; charset=utf-8"
+	}
+	return directType(name)
+}
+
 func filePreview(name string) string {
-	typ := directType(name)
+	return previewForType(directType(name))
+}
+
+func previewForType(typ string) string {
 	switch {
 	case strings.HasPrefix(typ, "image/"):
 		return "image"
@@ -356,6 +389,9 @@ func (s *Server) serveOriginal(w http.ResponseWriter, r *http.Request, p savedPa
 	if direct {
 		policy = "default-src 'none'"
 		typ = directType(p.FileName)
+		if r.Context().Value(hostPolicyKey{}) == s.privateHosts {
+			typ = ownerDirectType(p.FileName)
+		}
 		if typ == "" {
 			var sample [512]byte
 			n, _ := f.Read(sample[:])

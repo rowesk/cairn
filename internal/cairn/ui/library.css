@@ -333,8 +333,6 @@ kbd {
 
 /* Preview drawer */
 
-html:has(#preview[open]) { overflow: hidden; }
-
 .preview {
   inset: 0 0 0 auto;
   width: min(1120px, calc(100vw - var(--space-8)));
@@ -483,7 +481,21 @@ html:has(#preview[open]) { overflow: hidden; }
   white-space: pre-wrap;
 }
 
-.preview iframe {
+#preview-file {
+  --measure: 43.5rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: var(--space-6);
+}
+
+#preview-file :is(img, video, iframe, object).file-preview {
+  max-width: 100%;
+  max-height: min(72dvh, 100% - var(--space-6));
+}
+
+.preview > iframe {
   flex: 1;
   width: 100%;
   min-height: 0;
@@ -573,10 +585,19 @@ html:has(#preview[open]) { overflow: hidden; }
   color: var(--muted);
 }
 
-/* The bar and the list share edges. The canvas fills the entire sky, even
-   on ultrawide screens. The controls occupy only its upper strip. */
+/* Keep a scrollbar track even when a filter empties the library. Some
+   engines drop the gutter for a styled scrollbar. Dialogs lock it below. */
+html:has(.traverse-library) {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+html:has(#preview[open]) { overflow: hidden; }
+
+/* The controls and the rows share their edges. On a large display, give
+   long titles a little more room without stretching rows across the screen. */
 .traverse-library {
-  --library-gutter: max(4vw, (100% - 1120px) / 2);
+  --library-width: clamp(1120px, 76vw, 1320px);
+  --library-gutter: max(4vw, (100% - var(--library-width)) / 2);
   --library-small: calc((var(--text-label) + var(--text-body)) / 2);
   --library-control: max(var(--control-height), var(--target));
 }
@@ -586,9 +607,9 @@ html:has(#preview[open]) { overflow: hidden; }
   z-index: 3;
   display: grid;
   grid-template-columns: 1fr auto auto;
-  grid-template-rows: 82px;
+  grid-template-rows: 68px;
   gap: var(--space-3);
-  min-height: clamp(191px, 15.5vw, 247px);
+  min-height: clamp(144px, 10.5vw, 172px);
   align-content: start;
   padding: 0 var(--library-gutter);
   border: 0;
@@ -641,12 +662,12 @@ html:has(#preview[open]) { overflow: hidden; }
 
 #launch {
   position: absolute;
-  top: 18px;
+  top: 11px;
   left: 50%;
   transform: translateX(-50%);
   justify-content: start;
   gap: var(--space-3);
-  width: min(40vw, 462px);
+  width: min(40vw, clamp(462px, 33vw, 544px));
   min-height: 46px;
   border-radius: var(--radius-panel);
   color: var(--ink);
@@ -684,7 +705,7 @@ html:has(#preview[open]) { overflow: hidden; }
 
 .workspace {
   margin-inline: var(--library-gutter);
-  padding-block: var(--space-6) var(--space-8);
+  padding-block: var(--space-5) var(--space-8);
 }
 
 .heading h1,
@@ -1108,7 +1129,7 @@ html:has(#preview[open]) { overflow: hidden; }
     padding-top: var(--space-3);
   }
   @media (scripting: enabled) {
-    .traverse-library .topbar { min-height: 200px; }
+    .traverse-library .topbar { min-height: 180px; }
   }
   .traverse-library .brand { font-size: var(--text-title); }
   .traverse-library .brand .mark { width: 28px; height: 30px; }

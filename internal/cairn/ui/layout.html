@@ -20,6 +20,17 @@
   ownerChrome, which carries the keyboard shortcut preference. The reader
   builds its own body but still uses "head", "skip-link" and "toasts".
 */}}
+{{- define "file-content" -}}
+{{if eq .Preview "image"}}<img class="file-preview" src="{{.DirectPath}}" alt="{{.Title}}">
+{{else if and .Owner (eq .Preview "pdf")}}<object class="file-preview file-preview-document" type="application/pdf" data="{{.DirectPath}}" aria-label="{{.Title}}"><p>This browser can’t preview the PDF. Download it below.</p></object>
+{{else if eq .Preview "pdf"}}<iframe class="file-preview file-preview-document" src="{{.DirectPath}}" title="{{.Title}}"></iframe>
+{{else if eq .Preview "video"}}<video playsinline aria-label="{{.Title}}" class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></video>
+{{else if eq .Preview "audio"}}<audio aria-label="{{.Title}}" class="file-preview" src="{{.DirectPath}}" controls preload="metadata"></audio>
+{{else if eq .Preview "html"}}<iframe class="file-preview file-preview-document" title="{{.Title}}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" src="{{.DirectPath}}"></iframe>
+{{else if eq .Preview "text"}}<iframe class="file-preview file-preview-document" title="{{.Title}}" referrerpolicy="no-referrer" sandbox src="{{.DirectPath}}"></iframe>{{end}}
+<div class="file-card">{{fileIcon .FileName}}<div class="file-details"><p class="file-name">{{.FileName}}</p><p class="file-facts">{{fileType .FileName}} · {{fileSize .FileSize}}</p></div><a class="button file-download" href="/{{.Slug}}?download=1" download>{{icon "download"}}<span>Download</span></a></div>
+{{- end}}
+
 {{- define "main-class"}}{{end}}
 {{- define "body-class"}}{{end}}
 {{- define "after-main"}}{{end}}

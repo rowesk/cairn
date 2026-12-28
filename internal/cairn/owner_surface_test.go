@@ -84,13 +84,20 @@ func TestImportTitlesAndFileCards(t *testing.T) {
 	if code, body := importFile(t, private, "boiler-service.pdf", pdf, "boiler"); code != 303 {
 		t.Fatal(code, body)
 	}
-	_, _, content := request(t, private, "GET", "/boiler", nil, "")
+	_, headers, content := request(t, private, "GET", "/boiler", nil, "")
+	const viewer = `type="application/pdf" data="/boiler.pdf"`
+	if !strings.Contains(headers.Get("Content-Security-Policy"), "object-src 'self'") || !strings.Contains(string(content), viewer) {
+		t.Fatal("the private PDF reader must allow its same-origin PDF viewer")
+	}
 	for _, want := range []string{`class="file-page"`, `class="file-card"`, "boiler-service.pdf", "PDF document · 240 KB", `/boiler?download=1`} {
 		if !strings.Contains(string(content), want) {
 			t.Errorf("file reader lacks %q", want)
 		}
 	}
-	_, _, list := request(t, private, "GET", "/?kind=files", nil, "")
+	_, headers, list := request(t, private, "GET", "/?kind=files", nil, "")
+	if !strings.Contains(headers.Get("Content-Security-Policy"), "object-src 'self'") || !strings.Contains(string(list), viewer) {
+		t.Fatal("the drawer must use the same PDF viewer as the reader")
+	}
 	// Files show their original filename and size.
 	if !strings.Contains(string(list), "<p class=\"excerpt\">boiler-service.pdf · <span class=\"file-row-size\">240 KB</span></p>") {
 		t.Errorf("PDF excerpt: %s", regexp.MustCompile(`<p class="excerpt">[^<]*</p>`).FindAllString(string(list), -1))

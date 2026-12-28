@@ -195,11 +195,12 @@
 {{- define "rows" -}}
 {{- range .Items}}
 <article class="report-row{{if .Unread}} is-unread{{end}}" id="page-row-{{.Row}}" data-slug="{{.Slug}}" data-title="{{.Title}}" data-agent="{{.Agent}}" data-date="{{.WhenFull}}" data-link="{{.Link}}"{{if eq .Kind "link"}} data-target="{{.TargetURL}}"{{end}}{{if .DirectLink}} data-direct-link="{{.DirectLink}}"{{end}}{{if .Shared}} data-shared{{end}}{{if .Editable}} data-editable{{end}}>
+{{- if .File}}<template class="file-template">{{template "file-content" .FileView}}</template>{{end}}
 <div class="row-main">
 {{template "library-art" .}}
 {{- if .Unread}}<span class="unread-dot" aria-hidden="true" title="Not opened yet"></span>{{end}}
 <div class="row-head">
-<h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if ne .Kind "link"}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
+<h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if eq .Kind "page"}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
 </div>
 {{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
 {{- else if .File}}
@@ -239,6 +240,7 @@
 <template id="row-menu-items">
 <a role="menuitem" data-act="target" rel="noreferrer" target="_blank">{{icon "arrow"}}<span>Open target</span></a>
 <a role="menuitem" data-act="edit">{{icon "pen"}}<span>Edit</span></a>
+<button type="button" role="menuitem" data-act="preview">{{icon "preview"}}<span>Preview file</span></button>
 <button type="button" role="menuitem" data-act="copy">{{icon "copy"}}<span>Copy link</span></button>
 <button type="button" role="menuitem" data-act="copy-direct">{{icon "copy"}}<span>Copy direct link</span></button>
 {{- if .Kindle}}
@@ -268,6 +270,7 @@
 </div>
 </header>
 <div class="preview-request" id="preview-request" hidden><p class="preview-request-label">Your request · only you</p><p id="preview-request-text"></p></div>
+<div id="preview-file" class="file-page" hidden></div>
 <iframe id="preview-frame" referrerpolicy="no-referrer" title="Page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
 </dialog>
 <dialog class="key-sheet" id="shortcuts" aria-labelledby="shortcuts-title">

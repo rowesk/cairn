@@ -50,6 +50,16 @@ type libraryItem struct {
 	Access, AccessLong string
 }
 
+// FileView always reads the owner's local original. DirectLink is for
+// copying and can point at a different, password-protected public slug.
+func (p libraryItem) FileView() readerData {
+	return readerData{
+		Owner: true, Slug: p.Slug, Title: p.Title, FileName: p.FileName, FileSize: p.FileSize,
+		DirectPath: "/" + p.Slug + filepath.Ext(p.FileName),
+		Preview:    ownerFilePreview(p.FileName, p.FileSize),
+	}
+}
+
 // libraryQuery is what the library shows: a collection, a search, an agent,
 // an order and a window of rows.
 type libraryQuery struct {
@@ -349,7 +359,7 @@ func (s *Server) library(w http.ResponseWriter, r *http.Request) {
 		data.NoticeSlug = ""
 	}
 	privateFormHeaders(w)
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self' data:; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self' data:; media-src 'self'; object-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	switch fragment {
 	case "list":
 		_ = libraryView.ExecuteTemplate(w, "list", data)
@@ -1023,6 +1033,10 @@ func (s *Server) libraryAction(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			writeAPIError(w, http.StatusNotFound, ErrNotFound, "no such page", false)
 			return
+		}
+		// File previews have no report frame to record the first open.
+		if p.File && r.URL.Query().Get("preview") == "file" {
+			s.markOpened(p.ID)
 		}
 		writeOwnerJSON(w, map[string]any{"request": p.OriginalRequest, "summary": p.RequestSummary, "source": p.RequestSource, "edit": (!p.File && editableSource(p.FileName))})
 	default:

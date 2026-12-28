@@ -19,8 +19,8 @@ var libraryTypes = []struct{ kind, param, name, noun string }{
 const libraryName = "lower(coalesce(nullif(p.file_name,''),p.source_name))"
 const librarySubtype = `CASE
  WHEN p.kind IN ('page','file') AND (substr(` + libraryName + `,-5)='.html' OR substr(` + libraryName + `,-4)='.htm') THEN 'html'
- WHEN p.kind='file' AND (substr(` + libraryName + `,-4) IN ('.png','.jpg','.gif','.svg') OR substr(` + libraryName + `,-5) IN ('.jpeg','.webp','.avif')) THEN 'image'
- WHEN p.kind='file' AND (substr(` + libraryName + `,-4) IN ('.mp4','.mov') OR substr(` + libraryName + `,-5)='.webm') THEN 'video'
+ WHEN p.kind='file' AND (substr(` + libraryName + `,-4) IN ('.png','.jpg','.gif','.svg','.bmp','.tif') OR substr(` + libraryName + `,-5) IN ('.jpeg','.webp','.avif','.heic','.heif','.tiff')) THEN 'image'
+ WHEN p.kind='file' AND (substr(` + libraryName + `,-4) IN ('.mp4','.mov','.m4v','.mkv','.avi') OR substr(` + libraryName + `,-5)='.webm') THEN 'video'
  ELSE '' END`
 
 func (s *Server) libraryCounts(q libraryQuery, d *libraryViewData) error {
@@ -80,7 +80,7 @@ func libraryFormat(p libraryItem) string {
 	if !p.File {
 		return "Page"
 	}
-	switch filePreview(p.FileName) {
+	switch ownerFilePreview(p.FileName, p.FileSize) {
 	case "image":
 		return "Image"
 	case "video":

@@ -93,7 +93,7 @@ Use Source Serif 4 for prose in the interface. It loads when the browser first n
 
 ## Layout and controls
 
-- Centre the library and its top bar on the same 1120px measure. Keep controls above the rows. Use a narrow date column on desktop and move the date above its group on phones. Separate groups and rows with rules. Save shadows for menus, dialogs and raised sheets.
+- Keep the library and top bar aligned. The desktop list grows from 1120px to 1320px on wide displays. Keep the mountain scene between 144px and 172px high on desktop and 180px with two rows of controls on phones. Filtering must leave the skyline still. Keep controls above the rows. Use a narrow date column on desktop and move the date above its group on phones. Separate groups and rows with rules. Save shadows for menus, dialogs and raised sheets.
 - Keep search reachable by keyboard and touch. Show the selected result before Enter opens it. Escape returns focus to the launcher. Respect the owner's shortcut preferences.
 - In the editor, keep the page title and saving controls visible across writing and preview modes. Distinguish a local draft from a saved page. Show the effect of sharing before the owner saves.
 - Keep the field and its error together. Group the host and link name under one focus ring. Retain typed values on failure and focus the first invalid field.

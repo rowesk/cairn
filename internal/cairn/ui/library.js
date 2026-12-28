@@ -145,7 +145,7 @@
  const buildMenu = row => {
   menuRow = row;
   const slug = row.dataset.slug;
-  const wanted = {edit: 'editable' in row.dataset || !!row.dataset.target, target: !!row.dataset.target, copy: true, 'copy-direct': !!row.dataset.directLink, archive: view !== 'archive', restore: view === 'archive', kindle: !row.dataset.target, 'kindle-setup': !row.dataset.target, manage: true};
+  const wanted = {preview: !narrow.matches && !!$('.file-template', row), edit: 'editable' in row.dataset || !!row.dataset.target, target: !!row.dataset.target, copy: true, 'copy-direct': !!row.dataset.directLink, archive: view !== 'archive', restore: view === 'archive', kindle: !row.dataset.target, 'kindle-setup': !row.dataset.target, manage: true};
   rowMenu.replaceChildren(...$('#row-menu-items').content.cloneNode(true).children);
   $$('[role=menuitem]', rowMenu).forEach(item => { item.tabIndex = -1; });
   $$('[data-act]', rowMenu).forEach(item => {
@@ -184,7 +184,8 @@
   const item = event.target.closest('[data-act]');
   if (!item || !menuRow) return;
   const row = menuRow, act = item.dataset.act;
-  if (act === 'copy' || act === 'copy-direct') { event.preventDefault(); rowMenu.hidePopover(); copyLink(row, act === 'copy-direct'); }
+  if (act === 'preview') { rowMenu.hidePopover(); show(row); }
+  else if (act === 'copy' || act === 'copy-direct') { event.preventDefault(); rowMenu.hidePopover(); copyLink(row, act === 'copy-direct'); }
   else if (act === 'archive' || act === 'restore') { event.preventDefault(); rowMenu.hidePopover(); archive(row); }
  });
 
@@ -330,15 +331,28 @@
   select(all[at < 0 ? (step > 0 ? 0 : all.length - 1) : Math.max(0, Math.min(all.length - 1, at + step))], true);
  };
 
- // The preview drawer. Ordinary clicks preview; Enter, modified clicks and
- // phones open the full reader.
+ // Files open in the full reader. Space, Preview file and stepping through
+ // the drawer use the same viewer without leaving the list.
+ const filePane = $('#preview-file');
+ // A short link opens its management page and has no document to preview.
+ const previewRows = () => rows().filter(row => !row.dataset.target);
+ function clearFile() {
+  const player = $('audio, video', filePane);
+  if (player) {
+   player.pause();
+   player.removeAttribute('src');
+   player.load();
+  }
+  filePane.replaceChildren();
+  filePane.hidden = true;
+ }
  let current = null, trigger = null;
  const show = async row => {
   if (!row) return;
   if (narrow.matches) { location.href = $('.row-title', row).href; return; }
   current = row;
   select(row, false);
-  const slug = row.dataset.slug, all = rows(), at = all.indexOf(row);
+  const slug = row.dataset.slug, all = previewRows(), at = all.indexOf(row);
   $('#preview-title').textContent = row.dataset.title;
   $('#preview-byline').textContent = 'Prepared by ' + row.dataset.agent + ' · ' + row.dataset.date;
   $('#open-page').href = $('.row-title', row).href;
@@ -349,7 +363,17 @@
   requestToggle.hidden = true;
   requestToggle.setAttribute('aria-expanded', 'false');
   box.hidden = true;
-  frame.src = '/_content/' + slug + cairnSchemeQuery();
+  clearFile();
+  const file = $('.file-template', row);
+  frame.hidden = !!file;
+  if (file) {
+   frame.removeAttribute('src');
+   filePane.append(file.content.cloneNode(true));
+   filePane.hidden = false;
+   filePane.scrollTop = 0;
+  } else {
+   frame.src = '/_content/' + slug + cairnSchemeQuery();
+  }
   row.classList.remove('is-unread');
   $('.unread-dot', row)?.remove();
   $('.row-title .sr-only', row)?.remove();
@@ -358,14 +382,14 @@
   // and the next Tab reaches the drawer's controls.
   $('#preview-title').focus({preventScroll: true});
   try {
-   const response = await fetch('/_library/request/' + encodeURIComponent(slug), {headers: {'X-Cairn-Token': csrf}});
+   const response = await fetch('/_library/request/' + encodeURIComponent(slug) + (file ? '?preview=file' : ''), {headers: {'X-Cairn-Token': csrf}});
    const answer = response.ok ? await response.json() : {};
    const words = answer.summary || answer.request || '';
    if (current === row && words) { $('#preview-request-text').textContent = answer.request || words; requestToggle.hidden = false; }
   } catch {}
  };
  const step = n => {
-  const all = rows(), at = all.indexOf(live(current));
+  const all = previewRows(), at = all.indexOf(live(current));
   if (at < 0 || !all[at + n]) return;
   show(all[at + n]);
  };
@@ -389,11 +413,11 @@
   if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
  });
  const archiveCurrent = () => {
-  const row = live(current), all = rows(), next = all[all.indexOf(row) + 1] || all[all.indexOf(row) - 1];
+  const row = live(current), all = previewRows(), next = all[all.indexOf(row) + 1] || all[all.indexOf(row) - 1];
   if (row) archive(row).then(() => next ? show(next) : dialog.close());
  };
  dialog.addEventListener('keydown', event => {
-  if (typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target.closest('audio, video') || typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'arrowdown' || (key === 'j' && !keysOff())) { event.preventDefault(); step(1); }
   else if (key === 'arrowup' || (key === 'k' && !keysOff())) { event.preventDefault(); step(-1); }
@@ -414,6 +438,7 @@
   else if (key === 'k') step(-1);
  });
  dialog.addEventListener('close', () => {
+  clearFile();
   frame.removeAttribute('src');
   const target = current ? $('.row-title', live(current) || current) : trigger;
   if (target?.isConnected) target.focus();
@@ -591,10 +616,12 @@
 // Traverse panorama. A fixed seed keeps the skyline stable on a redraw.
 (() => {
  const canvas = document.getElementById('art');
- const mobile = () => innerWidth <= 795;
+ const mobile = () => matchMedia('(max-width: 795px)').matches;
  let paintedKey = null;
  function paint() {
-  const w = canvas.clientWidth,
+  // A scrollbar belongs to the list, not the scene. Use the viewport
+  // for the drawing so a change of gutter cannot regenerate the mountains.
+  const w = window.innerWidth,
    h = canvas.clientHeight;
   const dark = cairnScheme().scheme === 'dark';
   if (!w || !h) return;
@@ -613,7 +640,7 @@
    seed = (seed * 16807) % 2147483647;
    return seed / 2147483647;
   }
-  const H = m ? h - 62 : h - 20,
+  const H = m ? h - 84 : h - 36,
    Y = (v) => h - H + H * v,
    X = (v) => v * w;
   function poly(points, col) {
@@ -639,8 +666,8 @@
    c.fillRect(x, y, a, b);
   }
   let sx = w * (m ? 0.66 : 0.641),
-   sy = Y(0.383),
-   sr = H * (m ? 0.096 : 0.107);
+   sy = Y(m ? 0.405 : 0.378),
+   sr = H * (m ? 0.105 : 0.12);
   rect(
    0,
    0,
@@ -684,7 +711,7 @@
     }
     let t = 0.37 + r() * 0.26,
      mid = x + (u - x) * t,
-     dy = (r() - 0.5) * Math.pow(u - x, 0.63) * rough;
+     dy = (r() - 0.5) * Math.pow(u - x, 0.63) * rough * Math.min(1, H / 170);
     branch(x, y, mid, y + (v - y) * t + dy);
     branch(mid, y + (v - y) * t + dy, u, v);
    }
@@ -903,7 +930,7 @@
    let path = hills(arr, col, 0.48);
    for (let i = 0; i < path.length; i += density) {
     let [x, y] = path[i];
-    pine(x, y + 2, size * (0.24 + r() * 0.84), col);
+    pine(x, y + 2, size * Math.min(1, H / 195) * (0.24 + r() * 0.84), col);
    }
   }
   forest(
@@ -1005,9 +1032,9 @@
     pine(Math.abs(side - x) * w, Y(0.99), H * a * (0.94 + r() * 0.17), pick('#062f2b', '#091e29'));
    }
   for (let i = 0; i < 5; i++) {
-   let x = sx - H * 0.38 + i * H * 0.036,
-    y = sy - H * 0.05 - Math.sin(i * 1.1) * 6 + i * 1.8,
-    a = 2 + r() * 4;
+   let x = sx - H * 0.48 + i * H * 0.046,
+    y = sy - H * 0.025 - Math.sin(i * 1.1) * 4 + i * 1.3,
+    a = 1.5 + r() * 3;
    c.beginPath();
    c.moveTo(x - a, y - 2);
    c.quadraticCurveTo(x - a * 0.35, y - 2, x, y);
