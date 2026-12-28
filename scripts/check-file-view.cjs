@@ -31,6 +31,19 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await upload('viewer-audio','voice.wav',silence());
   await upload('viewer-image','photo.png',png);
   await upload('viewer-html','sample.html','<!doctype html><body><script>document.body.textContent=window.origin</script>');
+  async function checkIcons() {
+   const icons = owner.locator('.report-row .file-mark .file-icon');
+   assert(await icons.count() >= 3);
+   for (const gap of await icons.evaluateAll(nodes => nodes.map(icon => {
+    const tile = icon.parentElement.getBoundingClientRect();
+    const box = icon.getBoundingClientRect();
+    return [box.left-tile.left, tile.right-box.right, box.top-tile.top, tile.bottom-box.bottom];
+   }))) {
+    const [left,right,top,bottom] = gap;
+    assert(Math.min(...gap) >= 3 && Math.abs(left-right) < 1 && Math.abs(top-bottom) < 1,
+     'Library file icon must be inset and centred: '+gap);
+   }
+  }
   const list = base+'/?agent=File+test&sort=title';
   const row = type => owner.locator('[data-slug="viewer-'+type+'"]');
   const title = type => row(type).locator('.row-title');
@@ -63,6 +76,7 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   assert(picture.equals(await owner.locator('.topbar').screenshot()),'filter changed the header');
   await owner.locator('.collection-filter').first().click();
   await title('audio').waitFor();
+  await checkIcons();
   assert.equal(await owner.locator('audio,video,.file-preview').count(),0);
   await title('audio').click();
   await owner.waitForURL(url=>url.pathname==='/viewer-audio');
@@ -95,6 +109,7 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await owner.locator('#preview-file audio').waitFor();
   await owner.keyboard.press('Escape');
   await owner.setViewportSize({width:390,height:844});
+  await checkIcons();
   await title('image').click();
   await owner.waitForFunction(()=>document.querySelector('main.file-page img')?.naturalWidth===1);
   assert.equal(new URL(owner.url()).pathname,'/viewer-image');
