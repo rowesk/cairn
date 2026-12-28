@@ -116,7 +116,7 @@ Agents can also list and search their pages, read one back with its Markdown, re
 
 To send one page to a friend without opening the rest of your library, start Cairn with its optional public listener and point a tunnel or reverse proxy at that port alone.
 
-Turn on **Sharing** for a page under **Manage page** and it is readable at its public link, on your public domain, with the same link name it has privately: three random letters and digits unless you choose one. You can add a password. Your request stays private. Shared file pages offer their file for download; other pages keep their original source private. Agents publish privately by default and can share a new page only when you ask. The [sharing guide](docs/sharing.md) covers the setup.
+Open **Manage page → Set up sharing**. Choose the link name and who can read the page before selecting **Share page**. Choose **Shared with a password** to protect the link from the first visit. Your request stays private. Shared file pages offer their file for download; other pages keep their original source private. Agents publish privately by default and can share a new page only when you ask. The [sharing guide](docs/sharing.md) covers the setup.
 
 For a link that opens straight onto the content, choose **Manage page → Sharing → Hide Cairn branding**, then **Save sharing**. Visitors see the document, image or player by itself. Your own reader keeps its controls. You can also ask an agent to share a new page or file without Cairn branding. The [publishing guide](docs/publishing.md#sharing-a-new-page) covers both options.
 
@@ -128,11 +128,11 @@ Choose a **Share image** under **Manage page → Sharing** to set the picture pe
 
 The library has Pages, Files and Links tabs. Search stays within the current tab, with a hint when matches sit in another tab or the archive. Shared and Archive filter each tab.
 
-Upload files up to 512 MiB through Import. Owner uploads are shared on creation; agent uploads stay private unless the owner asks for sharing. File pages offer Download and Copy direct link. Direct addresses such as `/abc.png` show images, PDFs, video and audio in the browser. HTML and SVG run in a sandbox with an opaque origin; other binary types download. Passwords protect both the file page and its direct address.
+Upload files up to 512 MiB through Import. Owner imports stay private until shared in Manage. Agent uploads stay private unless the owner explicitly asks for sharing. File pages offer Download and Copy direct link. Direct addresses such as `/abc.png` show images, PDFs, video and audio in the browser. HTML and SVG run in a sandbox with an opaque origin; other binary types download. Passwords protect both the file page and its direct address.
 
 ![Files in Cairn's private library](docs/images/files.png)
 
-Choose New link in Links to save an HTTP or HTTPS target. Owner-created links are shared immediately. A public short link returns a 302 redirect and counts GET visits. HEAD requests do not count. Links have no passwords; stopping sharing disables the redirect. Agent-created links stay private unless `share_enabled` is true on creation.
+Choose New link in Links to save an HTTP or HTTPS target. With public sharing configured, **Create and share link** starts the redirect immediately. Otherwise, **Save private link** keeps it in your library. A public short link returns a 302 redirect and counts GET visits. HEAD requests do not count. Links have no passwords; stopping sharing disables the redirect. Agent-created links stay private unless `share_enabled` is true on creation.
 
 Shared page and file readers include preview tags for messaging apps. Protected items use a generic title and omit their content. Settings shows stored bytes, disk free space and the ten largest files, including archived files.
 

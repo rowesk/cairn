@@ -1226,7 +1226,7 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 	}
 	d.Confirm = confirm
 	if p.Kind == "link" && (action == "password" || action == "remove_password" || r.FormValue("password") != "") {
-		s.showError(w, 400, problem{Title: "Links have no password", Message: "Use the share switch to control access.", Action: "Back to the link", Href: back})
+		s.showError(w, 400, problem{Title: "Links have no password", Message: "Use Sharing to control access.", Action: "Back to the link", Href: back})
 		return
 	}
 	section := manageSections[action]
@@ -1239,6 +1239,15 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 	if action == "sharing" && p.Kind != "link" && r.PostForm.Has("hide_branding") {
 		d.Page.HideBranding = r.PostForm.Get("hide_branding") == "1"
 	}
+	visibility := r.PostForm.Get("visibility")
+	version := r.PostForm.Get("share_version")
+	if action == "sharing" && p.Kind != "link" {
+		d.LinkName = r.FormValue("public_slug")
+		if visibility == "shared" || visibility == "protected" {
+			d.Visibility = visibility
+		}
+		d.SettingUp = true
+	}
 	if !s.freshToken(r) {
 		// Cairn's own form with an old token: show it again, input intact.
 		if action == "rename" {
@@ -1246,6 +1255,9 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		if (action == "share" || action == "sharing") && r.FormValue("public_slug") != "" {
 			d.LinkName = r.FormValue("public_slug")
+		}
+		if action == "sharing" && version != "" {
+			d.ShareVersion = version
 		}
 		d.Notices[section] = informed(manageExpired[section])
 		s.renderManage(w, d, http.StatusForbidden)
@@ -1264,7 +1276,7 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		target := strings.TrimSpace(r.FormValue("url"))
 		if message := s.shortTargetProblem(target); message != "" {
-			d.Page.TargetURL = target
+			d.TargetInput = target
 			reject(400, "url", message)
 			return
 		}
@@ -1284,6 +1296,11 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		_, err = s.db.Exec(`UPDATE pages SET archived=?,updated_at=? WHERE id=?`, action == "archive", nowStamp(), p.ID)
 		done = action + "d"
 	case "share":
+		if r.FormValue("password") != "" || visibility != "" {
+			d.SettingUp = true
+			reject(http.StatusBadRequest, "password", "Use Save sharing to apply the link name and password together.")
+			return
+		}
 		if !d.CanShare {
 			d.Notices["sharing"] = failed("Public links aren’t set up on this server, so the page stays private.")
 			s.renderManage(w, d, http.StatusServiceUnavailable)
@@ -1295,11 +1312,14 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 		}
 		if status, problem := s.linkNameProblem(name, p.ID); problem != "" {
 			d.LinkName = r.FormValue("public_slug")
+			d.SettingUp = true
 			reject(status, "public_slug", problem)
 			return
 		}
 		_, err = s.db.Exec(`UPDATE pages SET share_enabled=1,public_slug=?,share_revision=share_revision+1 WHERE id=?`, name, p.ID)
 		switch {
+		case !d.Shared && d.Protected:
+			done = "shared-protected"
 		case !d.Shared:
 			done = "shared"
 		case name == d.PublicSlug:
@@ -1332,11 +1352,27 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			done = "password-changed"
 		}
 	case "sharing":
-		// Validate the entire form before saving the link, presentation
-		// and optional new password together.
-		if !d.CanShare || !d.Shared {
-			d.Notices["sharing"] = failed("This page isn’t shared, so there is no link to change. Turn sharing on first.")
+		if p.Kind == "link" {
+			s.showError(w, http.StatusBadRequest, problemUnreadable(back))
+			return
+		}
+		if !d.CanShare {
+			d.Notices["sharing"] = failed("Public links aren’t set up on this server, so sharing didn’t change.")
+			s.renderManage(w, d, http.StatusServiceUnavailable)
+			return
+		}
+		if version != "" && version != d.ShareVersion {
+			d.LinkName = d.PublicSlug
+			d.Visibility = shareVisibility(d.Protected)
+			d.SettingUp = false
+			d.Notices["sharing"] = failed("Sharing changed since you opened this form. Check who can open the page and try again.")
 			s.renderManage(w, d, http.StatusConflict)
+			return
+		}
+		// Older forms only edited an existing share. Keep their password
+		// behavior without letting a stale form turn a private page public.
+		if (visibility == "" && !d.Shared) || (visibility != "" && visibility != "shared" && visibility != "protected") {
+			reject(http.StatusBadRequest, "visibility", "Choose how visitors can open this page.")
 			return
 		}
 		if coverProblem != "" {
@@ -1344,33 +1380,33 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		changeCover := cover != nil || r.PostForm.Get("remove_share_image") == "1"
-		if p.Kind == "link" && changeCover {
-			s.showError(w, 400, problemUnreadable(back))
-			return
-		}
-		name, password := strings.TrimSpace(r.FormValue("public_slug")), r.FormValue("password")
+		name, password := strings.TrimSpace(d.LinkName), r.FormValue("password")
 		if name == "" {
 			name = d.PublicSlug
 		}
 		relink := name != d.PublicSlug
-		if relink {
+		if !d.Shared || relink {
 			if status, problem := s.linkNameProblem(name, p.ID); problem != "" {
-				d.Errors["public_slug"] = problem
-				d.LinkName = r.FormValue("public_slug")
-				if password != "" && passwordProblem(password) != "" {
-					d.Errors["password"] = passwordProblem(password)
-				}
-				s.renderManage(w, d, status)
+				reject(status, "public_slug", problem)
 				return
 			}
 		}
-		if password != "" {
-			problem := passwordProblem(password)
-			if !d.CanProtect {
-				problem = "Passwords need a public address that starts with https://."
-			}
-			if problem != "" {
-				d.LinkName = r.FormValue("public_slug")
+		// Blank keeps a stored password in protected mode. Only a deliberate
+		// choice of Shared can remove it. A supplied password with Shared is
+		// rejected in case the owner expected it to be used.
+		removePassword := visibility == "shared" && d.Protected
+		switch {
+		case visibility == "shared" && password != "":
+			reject(http.StatusBadRequest, "password", "Choose Shared with a password to use the password you entered.")
+			return
+		case !d.CanProtect && (password != "" || (visibility == "protected" && !d.Protected)):
+			reject(http.StatusBadRequest, "password", "Passwords need a public address that starts with https://.")
+			return
+		case visibility == "protected" && !d.Protected && password == "":
+			reject(http.StatusBadRequest, "password", passwordShort)
+			return
+		case password != "":
+			if problem := passwordProblem(password); problem != "" {
 				reject(http.StatusBadRequest, "password", problem)
 				return
 			}
@@ -1380,19 +1416,17 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+
 		tx, txErr := s.db.Begin()
 		if err = txErr; err == nil {
-			if d.Page.HideBranding != p.HideBranding {
+			if !d.Shared || relink || password != "" || removePassword {
+				err = savePageAccess(tx, p.ID, true, name, string(newHash), removePassword)
+			}
+			if err == nil && d.Page.HideBranding != p.HideBranding {
 				_, err = tx.Exec("UPDATE pages SET hide_branding=? WHERE id=?", d.Page.HideBranding, p.ID)
 			}
 			if err == nil && changeCover {
 				err = saveShareImage(tx, p.ID, cover)
-			}
-			if err == nil && relink {
-				_, err = tx.Exec(`UPDATE pages SET public_slug=?,share_revision=share_revision+1 WHERE id=?`, name, p.ID)
-			}
-			if err == nil && password != "" {
-				_, err = tx.Exec(`UPDATE pages SET password_hash=?,password_checked=?,share_revision=share_revision+1 WHERE id=?`, string(newHash), passwordStamp(string(newHash)), p.ID)
 			}
 			if err == nil {
 				err = tx.Commit()
@@ -1401,8 +1435,16 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		switch {
+		case !d.Shared && password != "":
+			done = "shared-password-set"
+		case !d.Shared && d.Protected && !removePassword:
+			done = "shared-protected"
+		case !d.Shared:
+			done = "shared"
 		case relink && password != "":
 			done = "relinked-password"
+		case removePassword:
+			done = "password-removed"
 		case relink && d.PublicSlug != p.Slug:
 			done = "relinked-old"
 		case relink:
@@ -1516,20 +1558,22 @@ const passwordUnchecked = "This password was set before Cairn asked for 8 charac
 
 // manageDone confirms a change in place after the redirect back.
 var manageDone = map[string]struct{ section, text string }{
-	"target":            {"target", "Target saved."},
-	"renamed":           {"title", "Title saved."},
-	"archived":          {"archive", "Archived. The page is hidden from your library list, and its links still work."},
-	"restored":          {"archive", "Restored. The page is back in your library list."},
-	"shared":            {"sharing", "Shared. Anyone with the link can read this page."},
-	"relinked":          {"sharing", "Link name saved."},
-	"relinked-old":      {"sharing", "Link name saved. The old link no longer works."},
-	"relinked-password": {"sharing", "Link name and password saved. Visitors need the new link and the password."},
-	"presentation":      {"sharing", "Shared page appearance saved."},
-	"unchanged":         {"sharing", "Nothing to save."},
-	"unshared":          {"sharing", "Sharing is off. The public link no longer works."},
-	"password-set":      {"sharing", "Password set. Visitors need it to read this page."},
-	"password-changed":  {"sharing", "Password changed. Visitors need the new one, even if they unlocked the page before."},
-	"password-removed":  {"sharing", "Password removed. Anyone with the link can read this page."},
+	"target":              {"target", "Target saved."},
+	"renamed":             {"title", "Title saved."},
+	"archived":            {"archive", "Archived. The page is hidden from your library list, and its links still work."},
+	"restored":            {"archive", "Restored. The page is back in your library list."},
+	"shared":              {"sharing", "Shared. Anyone with the link can read this page."},
+	"shared-password-set": {"sharing", "Shared with a password. Visitors need it to read this page."},
+	"shared-protected":    {"sharing", "Shared with a password. Visitors need it to read this page."},
+	"relinked":            {"sharing", "Link name saved."},
+	"relinked-old":        {"sharing", "Link name saved. The old link no longer works."},
+	"relinked-password":   {"sharing", "Link name and password saved. Visitors need the new link and the password."},
+	"presentation":        {"sharing", "Shared page appearance saved."},
+	"unchanged":           {"sharing", "Nothing to save."},
+	"unshared":            {"sharing", "Sharing is off. The public link no longer works."},
+	"password-set":        {"sharing", "Password set. Visitors need it to read this page."},
+	"password-changed":    {"sharing", "Password changed. Visitors need the new one, even if they unlocked the page before."},
+	"password-removed":    {"sharing", "Password removed. Anyone with the link can read this page."},
 }
 
 type manageData struct {
@@ -1542,7 +1586,10 @@ type manageData struct {
 	Photo                                template.URL
 	CSRF                                 formToken
 	PublicSlug, PublicURL, PublicHost    string
-	Title, LinkName                      string
+	Title, LinkName, Visibility          string
+	TargetInput                          string
+	ShareVersion                         string
+	SettingUp, OffersOriginal            bool
 	Archived, Confirm, Shared, Protected bool
 	CanShare, CanProtect                 bool
 	// Editable pages kept Markdown the editor can open; EditNote says in
@@ -1557,22 +1604,33 @@ type manageData struct {
 	Notices      map[string]*notice
 }
 
+func shareVisibility(protected bool) string {
+	if protected {
+		return "protected"
+	}
+	return "shared"
+}
+
 // manageState reads what the manage page shows. Callers hold s.mu.
 func (s *Server) manageState(p savedPage) (manageData, error) {
-	d := manageData{Theme: s.themes().Admin, Page: p, Photo: s.authorPhoto(p.Agent), CSRF: s.formToken(), Title: p.Title, CanShare: s.cfg.PublicBaseURL != "", CanProtect: strings.HasPrefix(s.cfg.PublicBaseURL, "https://"), Errors: fieldErrors{}, Notices: map[string]*notice{}}
+	d := manageData{Theme: s.themes().Admin, Page: p, Photo: s.authorPhoto(p.Agent), CSRF: s.formToken(), Title: p.Title, TargetInput: p.TargetURL, CanShare: s.cfg.PublicBaseURL != "", CanProtect: strings.HasPrefix(s.cfg.PublicBaseURL, "https://"), Errors: fieldErrors{}, Notices: map[string]*notice{}}
 	var publicSlug sql.NullString
 	var hash, checked string
-	if err := s.db.QueryRow(`SELECT archived,share_enabled,public_slug,coalesce(password_hash,''),password_checked FROM pages WHERE id=?`, p.ID).Scan(&d.Archived, &d.Shared, &publicSlug, &hash, &checked); err != nil {
+	var revision int64
+	if err := s.db.QueryRow(`SELECT archived,share_enabled,public_slug,coalesce(password_hash,''),password_checked,share_revision FROM pages WHERE id=?`, p.ID).Scan(&d.Archived, &d.Shared, &publicSlug, &hash, &checked, &revision); err != nil {
 		return d, err
 	}
-	if d.Shared && p.Kind != "link" {
+	if p.Kind != "link" {
 		var err error
 		d.ShareImage, err = s.ownerShareImage(p.ID)
 		if err != nil {
 			return d, err
 		}
 	}
+	d.ShareVersion = shareVersion(p.ID, revision)
 	d.Protected = hash != ""
+	d.Visibility = shareVisibility(d.Protected)
+	d.OffersOriginal = directExtension(p) != ""
 	if d.Protected && checked != passwordStamp(hash) {
 		d.PasswordNote = passwordUnchecked
 	}

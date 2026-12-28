@@ -28,13 +28,14 @@
  } catch {}
  const read = () => { try { return JSON.parse(store.getItem(key) || 'null'); } catch { return null; } };
  const access = () => document.querySelector('[name=access]:checked')?.value || 'private';
+ const shareVersion = form.elements.share_version?.value;
  const saved = {title: title.defaultValue, markdown: body.defaultValue};
  let sent = false, restored = false;
  const unchanged = () => editing ? title.value === saved.title && body.value === saved.markdown && (images.value === '' || images.value === '{}') : !title.value.trim() && !body.value.trim();
  const write = () => {
   if (sent) return;
   if (unchanged()) { try { store.removeItem(key); } catch {} return; }
-  const draft = {title: title.value, markdown: body.value, slug: slug.value, access: access(), images: images.value, saved: Date.now(), base};
+  const draft = {title: title.value, markdown: body.value, slug: slug.value, access: access(), shareVersion, images: images.value, saved: Date.now(), base};
   try { store.setItem(key, JSON.stringify(draft)); } catch {
    // Pasted images can outgrow the browser's storage; keep the words.
    try { draft.images = ''; draft.imagesDropped = images.value !== '' && images.value !== '{}'; store.setItem(key, JSON.stringify(draft)); } catch {}
@@ -44,10 +45,13 @@
  const differs = draft && (draft.title || draft.markdown) && (editing ? draft.title !== title.value || draft.markdown !== body.value : !title.value && !body.value);
  const errorsShown = form.querySelector('[aria-invalid="true"]');
  if (differs && !errorsShown) {
-  title.value = draft.title || ''; body.value = draft.markdown || ''; slug.value = draft.slug || '';
+  title.value = draft.title || ''; body.value = draft.markdown || '';
   if (draft.images) images.value = draft.images;
-  const choice = document.querySelector('[name=access][value="' + (draft.access === 'public' ? 'public' : 'private') + '"]');
-  if (choice && !choice.disabled) choice.checked = true;
+  if (!editing || draft.shareVersion === shareVersion) {
+   slug.value = draft.slug || '';
+   const choice = [...form.querySelectorAll('[name=access]')].find(choice => choice.value === draft.access);
+   if (choice && !choice.disabled) choice.checked = true;
+  }
   const when = new Date(draft.saved), today = new Date().toDateString() === when.toDateString();
   const time = cairnTime(when);
   let text = 'Draft restored from ' + (today ? time : cairnDate(when.toISOString()).day.replace(/ \d{4}$/, '') + ' at ' + time) + '.';
@@ -207,7 +211,9 @@
  const publicBase = panel.dataset.publicBase ? panel.dataset.publicBase.replace(/\/$/, '') + '/' : '';
  const choices = [...document.querySelectorAll('[name=access]')];
  const linkRule = 'Use letters, numbers, dashes or underscores, starting with a letter or number, up to 64 characters.';
- const shared = () => choices.some(el => el.checked && el.value === 'public');
+ const access = () => choices.find(el => el.checked)?.value || 'private';
+ const shared = () => access() !== 'private';
+ const password = document.querySelector('#editor-password');
  const say = (prefix, address) => { full.replaceChildren(prefix, Object.assign(document.createElement('strong'), {textContent: address})); };
  // The full address the page will have, checked against other pages while
  // typing. A name that can't be a link name, or that another page already
@@ -253,7 +259,10 @@
  };
  const updateAccess = () => {
   const on = shared();
-  document.querySelector('#save-access').textContent = 'Markdown · ' + (on ? 'Shared' : 'Private') + (editing ? '' : ' when saved');
+  const protect = access() === 'protected';
+  document.querySelector('#editor-password-field').hidden = !protect && password.getAttribute('aria-invalid') !== 'true';
+  password.disabled = !protect;
+  document.querySelector('#save-access').textContent = 'Markdown · ' + (protect ? 'Shared with a password' : on ? 'Shared' : 'Private') + (editing ? '' : ' when saved');
   document.querySelector('#access-label').textContent = on ? 'Shared' : 'Private';
   if (!editing) document.querySelector('#save-rest').textContent = on ? ' & share' : ' page';
   document.querySelector('#address-origin').textContent = (on && publicBase ? new URL(publicBase).host : panel.dataset.host) + '/';
@@ -265,7 +274,14 @@
   // Save and the access button change width with the words; keep the panel on its button.
   if (panel.matches(':popover-open')) requestAnimationFrame(() => positionPanel());
  };
- choices.forEach(el => el.addEventListener('change', updateAccess));
+ choices.forEach(el => el.addEventListener('change', () => {
+  if (access() !== 'protected') {
+   password.value = '';
+   password.removeAttribute('aria-invalid');
+   document.querySelector('#editor-password-error')?.remove();
+  }
+  updateAccess();
+ }));
  updateAccess();
  slug.addEventListener('input', describe);
  form.addEventListener('cairn:restored', updateAccess);
@@ -282,7 +298,11 @@
   if (open) positionPanel();
  });
  window.addEventListener('resize', () => { if (panel.matches(':popover-open')) positionPanel(); });
- if (slug.getAttribute('aria-invalid') === 'true') { panel.showPopover(); positionPanel(); }
+ if (panel.querySelector('[aria-invalid="true"]')) {
+  panel.showPopover();
+  positionPanel();
+  if (!password.disabled && password.getAttribute('aria-invalid') === 'true') password.focus();
+ }
  body.addEventListener('paste', async event => {
   const files = [...(event.clipboardData?.items || [])].filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile());
   if (!files.length) return;

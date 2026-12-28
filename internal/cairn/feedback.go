@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"database/sql"
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
@@ -306,6 +307,9 @@ func (s *Server) linkNameProblem(name, exceptID string) (int, string) {
 	if err == nil {
 		return http.StatusConflict, linkNameTaken
 	}
+	if err != sql.ErrNoRows {
+		return http.StatusInternalServerError, "Cairn couldn’t check this link name. Try again."
+	}
 	return 0, ""
 }
 
@@ -343,6 +347,8 @@ func publishProblem(body []byte) (field, message string) {
 		return "", "Cairn couldn’t save the page because its storage didn’t answer. Try again in a moment."
 	case ErrValidationFailed:
 		switch {
+		case field == "editor_share":
+			return field, editorSharingChanged
 		case field == "slug" || field == "public_slug":
 			return "slug", linkNameRule
 		case strings.HasPrefix(field, "assets"):

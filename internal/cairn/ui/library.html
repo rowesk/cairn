@@ -151,7 +151,7 @@
 {{if .File}}<span class="doc-mark file-mark" aria-hidden="true">{{fileIcon .FileName}}</span>{{end}}
 {{- if .Unread}}<span class="unread-dot" aria-hidden="true" title="Not opened yet"></span>{{end}}
 <div class="row-head">
-<h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if ne .Kind "link"}}data-preview{{end}} title="{{.Title}}">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
+<h2><a class="row-title" href="/{{.Slug}}{{$.From}}" {{if ne .Kind "link"}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a></h2>
 {{- /* Private is every page's default, so only sharing is announced. */}}
 {{- if .Shared}}
 <span class="row-badge" title="{{.AccessLong}}">{{if .Protected}}{{icon "lock"}}Shared with a password{{else}}{{icon "link"}}Shared{{end}}</span>

@@ -132,7 +132,7 @@ func TestContentOnlyFiles(t *testing.T) {
 			if c, b := ownerImport(t, private, tc.name, []byte(data), [2]string{"slug", "sample"}, [2]string{"as_file", "1"}); c != 303 {
 				t.Fatalf("%d %s", c, b)
 			}
-			if c := ownerPost(t, private, "sample", url.Values{"action": {"sharing"}, "hide_branding": {"1"}}); c != 303 {
+			if c := ownerPost(t, private, "sample", url.Values{"action": {"sharing"}, "visibility": {"shared"}, "hide_branding": {"1"}}); c != 303 {
 				t.Fatal(c)
 			}
 			c, _, b := request(t, public, "GET", "/sample", nil, "")

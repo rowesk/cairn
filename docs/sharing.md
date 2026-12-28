@@ -1,6 +1,6 @@
 # Public sharing
 
-Public sharing is optional. Private reading and agent publishing work without a public domain. Pages stay private by default. When the owner explicitly asks for a shared page, an agent can send `share_enabled: true` to the private `POST /api/pages` endpoint. Cairn saves it as shared and returns both its private `url` and absolute `public_url`. Without a configured public origin, the request fails without saving a page. The API cannot change existing sharing, link names or passwords; replacements preserve those settings. Owner file uploads and owner-created links are shared on creation. Agent-created files and links stay private unless the request sets `share_enabled: true`. See [publishing](publishing.md) for the request and error contract.
+Public sharing is optional. Private reading and agent publishing work without a public domain. Pages stay private by default. When the owner explicitly asks for a shared page, an agent can send `share_enabled: true` to the private `POST /api/pages` endpoint. Cairn saves it as shared and returns both its private `url` and absolute `public_url`. Without a configured public origin, the request fails without saving a page. The API cannot change existing sharing, link names or passwords; replacements preserve those settings. Owner imports start private. Create and share link publishes a short link immediately. Agent-created files and links stay private unless the request sets `share_enabled: true`. See [publishing](publishing.md) for the request and error contract.
 
 Cairn uses two listeners. Port 8080 in the examples is the private library, editor, Settings and publishing API. Port 8081 serves the optional homepage, shared pages, their content and images, the password screen, and Cairn's own stylesheet, fonts and scripts. Never route a public hostname to the private listener.
 
@@ -34,7 +34,7 @@ On the public listener, `/settings`, `/new`, `/import`, `/api` and `/api/pages` 
 
 To enable the homepage, open **Settings → Homepage** in your private library and turn on **Show the interactive Cairn**. The root then shows five stones visitors can balance, a short first-person introduction to Cairn and a GitHub link. It lists no pages, files or authors. The browser runs the simulation locally. Turning the homepage off restores the 404 without affecting shared links.
 
-Create a disposable page privately. Turn on Sharing in Manage page and check that its public link works with the same link name. Add an image and check it loads. Set a password of at least 8 characters and test it in a fresh browser session. Turn sharing off: the page, its content and its images must stop working on the public address, while the private address still works. Delete the disposable page afterward.
+Create a disposable private page and add an image. In Manage, open **Set up sharing**, choose **Shared with a password**, choose a link name and enter a password of at least 8 characters. Select **Share page**. Check that a fresh browser session asks for the password and shows the page and image after unlocking. Select **Stop sharing** and check that the page, its content, its images and any direct file address stop working on the public listener. The private address still works. Delete the disposable page afterward.
 
 ## What a public link grants
 

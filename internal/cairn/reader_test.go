@@ -194,7 +194,7 @@ func TestReaderEndOfPageActions(t *testing.T) {
 	_, _, body := request(t, srv, "GET", "/report", nil, "")
 	reader := string(body)
 	end := reader[strings.Index(reader, `<footer class="reader-end">`):]
-	for _, want := range []string{`action="/_library/archive"`, `name="slug" value="report"`, `name="archived" value="1"`, `name="return" value="/"`, "Archive page", `href="/manage/report#sharing"`, "Share page", `href="/"`, "Back to library"} {
+	for _, want := range []string{`action="/_library/archive"`, `name="slug" value="report"`, `name="archived" value="1"`, `name="return" value="/"`, "Archive page", `href="/manage/report#sharing"`, "Set up sharing", `href="/"`, "Back to library"} {
 		if !strings.Contains(end, want) {
 			t.Errorf("end of page lacks %q", want)
 		}
@@ -231,7 +231,7 @@ func TestReaderEndOfPageActions(t *testing.T) {
 	}
 	_, _, body = request(t, srv, "GET", "/report", nil, "")
 	end = string(body)[strings.Index(string(body), `<footer class="reader-end">`):]
-	if strings.Contains(end, "Share page") || !strings.Contains(end, `class="button quiet copy-link" data-copy-link hidden`) || !strings.Contains(end, "Archive page") {
+	if strings.Contains(end, "Set up sharing") || !strings.Contains(end, `class="button quiet copy-link" data-copy-link hidden`) || !strings.Contains(end, "Archive page") {
 		t.Error("a shared page should offer its link at the end")
 	}
 }

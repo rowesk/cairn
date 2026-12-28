@@ -134,6 +134,7 @@ type shortNewData struct {
 	Theme        string
 	CSRF         formToken
 	Target, Slug string
+	CanShare     bool
 	Errors       fieldErrors
 }
 
@@ -141,7 +142,7 @@ var shortNewView = pageView("short-new", shortNewHTML, nil)
 var shortManageView = pageView("short-manage", shortManageHTML, nil)
 
 func (s *Server) newShortLink(w http.ResponseWriter, r *http.Request) {
-	d := shortNewData{ownerChrome: s.chrome(), Theme: s.themes().Admin, CSRF: s.formToken(), Errors: fieldErrors{}}
+	d := shortNewData{ownerChrome: s.chrome(), Theme: s.themes().Admin, CSRF: s.formToken(), CanShare: s.cfg.PublicBaseURL != "", Errors: fieldErrors{}}
 	status := 200
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
@@ -156,6 +157,11 @@ func (s *Server) newShortLink(w http.ResponseWriter, r *http.Request) {
 		}
 		d.Target = strings.TrimSpace(r.FormValue("url"))
 		d.Slug = strings.TrimSpace(r.FormValue("slug"))
+		shared := r.PostForm.Get("action") == "share"
+		if shared && !d.CanShare {
+			s.showError(w, http.StatusServiceUnavailable, problem{Title: "Sharing is unavailable", Message: "Public links aren’t set up on this server. You can save a private link.", Action: "Back to the link form", Href: "/new-link"})
+			return
+		}
 		if message := s.shortTargetProblem(d.Target); message != "" {
 			d.Errors["url"] = message
 		}
@@ -166,7 +172,7 @@ func (s *Server) newShortLink(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(d.Errors) == 0 {
 			result := httptest.NewRecorder()
-			s.savePublication(result, r, publication{Slug: d.Slug, Title: shortHost(d.Target), Agent: s.preferences().Author, TargetURL: d.Target, OwnerWritten: true})
+			s.savePublication(result, r, publication{Slug: d.Slug, Title: shortHost(d.Target), Agent: s.preferences().Author, TargetURL: d.Target, OwnerWritten: true, Share: shared})
 			if result.Code == http.StatusCreated {
 				var out apiPageWrite
 				_ = json.Unmarshal(result.Body.Bytes(), &out)

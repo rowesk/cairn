@@ -46,6 +46,11 @@ async function freePort() {
   });
   const base='http://'+address;
   browser=await chromium.launch({headless:true,executablePath:process.env.CAIRN_CHROMIUM_EXECUTABLE || undefined});
+  const startSharing = async page => {
+   await page.locator('.sharing-setup summary').click();
+   await page.getByRole('button',{name:'Share page',exact:true}).click();
+  };
+  const stopSharing = page => page.getByRole('button',{name:'Stop sharing',exact:true}).click();
   {
    // First run: an empty library offers three real ways in, and the agent one opens Settings at its section.
    const first=await browser.newPage({viewport:{width:1280,height:900}});
@@ -205,10 +210,13 @@ async function freePort() {
   await page.getByRole('link',{name:'New link',exact:true}).first().click();
   await page.getByLabel('Target URL',{exact:true}).fill('https://example.org/reading');
   await page.getByLabel('Link name, optional').fill('browser-short');
-  await page.getByRole('button',{name:'Create link',exact:true}).click();
+  await page.getByRole('button',{name:'Create and share link',exact:true}).click();
   await page.waitForURL('**/browser-short');
   await page.getByRole('heading',{name:'Target URL',exact:true}).waitFor();
   await page.getByRole('button',{name:'Copy link',exact:true}).waitFor();
+  await page.goto(base+'/manage/file-check');
+  await startSharing(page);
+  await page.locator('#sharing-state').getByText('Shared.',{exact:true}).waitFor();
   await page.goto(base+'/?kind=files');
   await page.locator('.report-row[data-slug="file-check"]').getByRole('button',{name:/Actions/}).click();
   await page.locator('.row-menu:popover-open').getByRole('menuitem',{name:'Copy direct link',exact:true}).click();
@@ -238,19 +246,19 @@ async function freePort() {
   await page.locator('summary',{hasText:'Delete page'}).click();await page.getByRole('button',{name:'Delete permanently',exact:true}).click();
   await page.getByText('Deleted “Renamed import”.').waitFor();
   if((await fetch(base+'/html-import')).status!==404)throw Error('deleted page readable');
-  await page.goto(base+'/manage/report');if(!(await page.locator('#sharing-state').innerText()).includes('reports.example.com/report'))throw Error('sharing changed private path');await page.getByRole('switch',{name:'Sharing'}).click();await page.getByText('Shared. Anyone with the link can read this page.').waitFor();
+  await page.goto(base+'/manage/report');await startSharing(page);await page.getByText('Shared. Anyone with the link can read this page.').waitFor();
   const publicBase='http://'+publicAddress;
   await page.goto(publicBase+'/report');await page.frameLocator('iframe').getByRole('heading',{name:'Bulb comparison',exact:true}).waitFor();
   if((await page.content()).includes('PRIVATE-TEMPLATE-MARKER'))throw Error('public wrapper leaked context');
   if((await fetch(publicBase+'/')).status!==404 || (await fetch(publicBase+'/manage/report')).status!==404)throw Error('public management route exposed');
-  await page.goto(base+'/manage/report');await page.locator('#share-password').fill('browser-secret');await page.getByRole('button',{name:'Save sharing',exact:true}).click();await page.getByText('Password set.').waitFor();
+  await page.goto(base+'/manage/report');await page.locator('#share-visibility').selectOption('protected');await page.locator('#share-password').fill('browser-secret');await page.getByRole('button',{name:'Save sharing',exact:true}).click();await page.getByText('Password set.').waitFor();
   await page.goto(publicBase+'/report');await page.getByLabel('Password',{exact:true}).fill('browser-secret');await page.getByRole('button',{name:'Unlock page',exact:true}).click();
   await page.frameLocator('iframe').getByRole('heading',{name:'Bulb comparison',exact:true}).waitFor();
   const unlocked=page.frames().find(f=>f!==page.mainFrame());
   await unlocked.waitForFunction(()=>document.querySelector('img')?.naturalWidth>0);
   await page.goto(base+'/manage/report');await page.locator('#share-password').fill('changed-secret');await page.getByRole('button',{name:'Save sharing',exact:true}).click();await page.getByText('Password changed.').waitFor();
   await page.goto(publicBase+'/report');await page.getByRole('button',{name:'Unlock page',exact:true}).waitFor();
-  await page.goto(base+'/manage/report');await page.getByRole('switch',{name:'Sharing'}).click();await page.getByText('Sharing is off.').waitFor();
+  await page.goto(base+'/manage/report');await stopSharing(page);await page.getByText('Sharing is off.').waitFor();
   if((await fetch(publicBase+'/report')).status!==404)throw Error('revoked share readable');
   if((await fetch(base+'/report')).status!==200)throw Error('private route lost after revocation');
   // Exercise the newer editor and settings flows with real browser events.
@@ -268,7 +276,7 @@ async function freePort() {
   const editorPath=new URL(page.url()).pathname;
   if((await fetch(publicBase+editorPath)).status!==200)throw Error('editor did not share at its private path');
   if(!(await fetch(base+editorPath+'?download=1')).ok)throw Error('editor source missing');
-  await page.goto(base+'/manage'+editorPath);await page.getByRole('switch',{name:'Sharing'}).click();await page.getByText('Sharing is off.').waitFor();
+  await page.goto(base+'/manage'+editorPath);await stopSharing(page);await page.getByText('Sharing is off.').waitFor();
   if((await fetch(publicBase+editorPath)).status!==404 || (await fetch(base+editorPath)).status!==200)throw Error('editor revocation lost private access');
   // Editing reopens the saved writing and replaces the page at the same address.
   await page.goto(base+'/edit'+editorPath);
@@ -387,8 +395,11 @@ async function freePort() {
    await page.locator('.toast.is-success').last().waitFor();
    await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,theme);
   };
-  await page.goto(base+'/manage/report');await page.getByRole('switch',{name:'Sharing'}).click();await page.getByText('Shared. Anyone with the link can read this page.').waitFor();
-  await page.getByRole('button',{name:'Remove password',exact:true}).click();
+  await page.goto(base+'/manage/report');
+  await page.locator('.sharing-setup summary').click();
+  await page.locator('#share-visibility').selectOption('shared');
+  await page.getByRole('button',{name:'Share page',exact:true}).click();
+  await page.getByText('Shared. Anyone with the link can read this page.').waitFor();
   {
    // One click: the page changes before the reply, the notice confirms, nothing else is needed.
    await page.goto(base+'/settings');
@@ -454,7 +465,7 @@ async function freePort() {
     ['editor preview',base+'/new',async p=>{await p.fill('#markdown','# Preview\n\nText.');await p.click('#preview-button');await p.waitForTimeout(600);},'.preview-title',{cover:true}],
     ['access popover',base+'/new',async p=>{await p.click('#access-trigger');},'.access-choice strong'],
     ['import drop zone',base+'/import',null,'.dropzone'],
-    ['manage switch',base+'/manage/report',null,'.switch-text'],
+    ['manage sharing',base+'/manage/report',null,'#sharing-state'],
     ['danger zone',base+'/manage/report/delete',null,'#delete .button.danger-quiet, #delete summary'],
     ['key dialog',base+'/settings',async p=>{await p.evaluate(()=>document.querySelector('#key-dialog').showModal());},'#key-dialog h2'],
     ['settings notice',base+'/settings?saved=writing#writing',null,'.toast-text'],
@@ -638,8 +649,9 @@ async function freePort() {
   const touch=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   try{
    const phone=await touch.newPage();
-   for(const [route,selectors] of [['/',['.topnav a','.row-more','.create-menu summary','.split-create > .button','#search','#filter-toggle']],['/manage/report',['.back-link','.topbar-settings','.title-actions button','.quiet-link','.switch','.copy-button','#link-name','.field-row button','.reveal','.danger-quiet']],['/import',['.dropzone','#import-title','.more-fields summary','.form-submit button']],['/report',['.reader-cover .brand','.reader-cover .more-button']]]){
+   for(const [route,selectors] of [['/',['.topnav a','.row-more','.create-menu summary','.split-create > .button','#search','#filter-toggle']],['/manage/report',['.back-link','.topbar-settings','.title-actions button','.quiet-link','.stop-sharing button','.copy-button','#link-name','.field-row button','.reveal','.danger-quiet']],['/import',['.dropzone','#import-title','.more-fields summary','.form-submit button']],['/report',['.reader-cover .brand','.reader-cover .more-button']]]){
     await phone.goto(base+route);
+    if(route === '/manage/report') await phone.locator('#share-visibility').selectOption('protected');
     for(const selector of selectors){
      const box=await phone.locator(selector).first().boundingBox();
      if(!box||box.height<44)throw Error('touch target under 44px: '+route+' '+selector+' '+JSON.stringify(box));
@@ -651,13 +663,16 @@ async function freePort() {
   try{
    const owner=await sharing.newPage();
    await owner.goto(base+'/manage/flowing');
-   if(await owner.getByRole('switch',{name:'Sharing'}).getAttribute('aria-checked')!=='false'||await owner.locator('#sharing-form').count())throw Error('private page shows sharing as on');
-   await owner.getByRole('switch',{name:'Sharing'}).click();await owner.getByRole('status').getByText('Shared. Anyone with the link can read this page.').waitFor();
-   if(await owner.getByRole('switch',{name:'Sharing'}).getAttribute('aria-checked')!=='true'||new URL(owner.url()).search)throw Error('sharing did not switch on in place');
+   if(await owner.locator('#sharing-form').isVisible()||await owner.locator('.copy-button').count())throw Error('private page shows sharing as on');
+   await startSharing(owner);await owner.getByRole('status').getByText('Shared. Anyone with the link can read this page.').waitFor();
+   if(!await owner.getByRole('button',{name:'Stop sharing'}).isVisible()||new URL(owner.url()).search)throw Error('sharing did not switch on in place');
    await owner.getByRole('button',{name:'Copy link'}).click();await owner.getByRole('button',{name:'Copied'}).waitFor();
    if(await owner.evaluate(()=>navigator.clipboard.readText())!=='https://reports.example.com/flowing')throw Error('copy link copied the wrong address');
-   await owner.locator('#link-name').fill('flow-link');await owner.getByRole('button',{name:'Save sharing',exact:true}).click();await owner.locator('.toast').getByText('Link name saved.').waitFor();
+   await owner.locator('#link-name').fill('flow-link');
+   if(!await owner.locator('.copy-button').isDisabled())throw Error('changing an address left Copy link enabled');
+   await owner.getByRole('button',{name:'Save sharing',exact:true}).click();await owner.locator('.toast').getByText('Link name saved.').waitFor();
    if(await owner.locator('#link-name').inputValue()!=='flow-link'||await owner.locator('.copy-button').getAttribute('data-copy-value')!=='https://reports.example.com/flow-link'||(await fetch(publicBase+'/flow-link')).status!==200)throw Error('link name did not change the public address');
+   await owner.locator('#share-visibility').selectOption('protected');
    await owner.locator('#share-password').fill('flow-password');await owner.getByRole('button',{name:'Show password'}).click();
    if(await owner.locator('#share-password').getAttribute('type')!=='text'||await owner.getByRole('button',{name:'Hide password'}).getAttribute('aria-pressed')!=='true')throw Error('password show toggle failed');
    await owner.getByRole('button',{name:'Save sharing',exact:true}).click();await owner.locator('.toast').getByText('Password set. Visitors need it to read this page.').waitFor();
@@ -680,12 +695,12 @@ async function freePort() {
    // Waits double after each counted wrong password: 1s, then 2s.
    await visitor.waitForTimeout(2100);await visitor.getByLabel('Password',{exact:true}).fill('flow-password');await visitor.getByRole('button',{name:'Unlock page'}).click();
    await visitor.frameLocator('iframe').locator('#jump').waitFor();
-   await owner.getByRole('switch',{name:'Sharing'}).click();await owner.getByText('Sharing is off. The public link no longer works.').waitFor();
+   await stopSharing(owner);await owner.getByText('Sharing is off. The public link no longer works.').waitFor();
    if((await fetch(publicBase+'/flow-link')).status!==404)throw Error('turning sharing off left the link working');
    // Keyboard: the manage page reads top to bottom. Save title waits for an edit, so it is no stop until then.
    await owner.goto(base+'/manage/flowing');await owner.keyboard.press('Tab');
    const order=[];for(let i=0;i<8;i++){await owner.keyboard.press('Tab');order.push(await owner.evaluate(()=>{const a=document.activeElement;return a.id||a.getAttribute('role')||a.textContent.trim()}));}
-   if(order.join(' > ')!=='cairn > Library > Settings > page-title > Open page > switch > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
+   if(order.join(' > ')!=='cairn > Library > Settings > page-title > Open page > Set up sharing > Archive page > Delete page')throw Error('manage tab order: '+order.join(' > '));
    // Delete page opens its confirmation with focus on the question; Escape closes it and returns.
    await owner.keyboard.press('Enter');await owner.waitForFunction(()=>document.activeElement.classList.contains('confirm-question'));
    await owner.keyboard.press('Escape');await owner.waitForFunction(()=>!document.querySelector('.delete-confirm').open&&document.activeElement.matches('.delete-confirm summary'));
@@ -1054,7 +1069,7 @@ async function freePort() {
     await p.goto(base+'/import');await p.getByRole('button',{name:'Save private page'}).click();
     await p.locator('#document-error').getByText('Choose a file to import.').waitFor();
     if(new URL(p.url()).pathname!=='/import'||await p.evaluate(()=>document.activeElement.id)!=='document'||await p.locator('#document').getAttribute('aria-invalid')!=='true'||!(await p.locator('#document').getAttribute('aria-describedby')).startsWith('document-error'))throw Error('import did not show its error in place');
-    await p.goto(base+'/manage/report');await p.locator('#share-password').fill('short');await p.getByRole('button',{name:'Save sharing'}).click();
+    await p.goto(base+'/manage/report');await p.locator('#share-visibility').selectOption('protected');await p.locator('#share-password').fill('short');await p.getByRole('button',{name:'Save sharing'}).click();
     await p.locator('#share-password-error').getByText('Use at least 8 characters.').waitFor();
     if(await p.evaluate(()=>document.activeElement.id)!=='share-password')throw Error('short password did not keep focus on its field');
     await p.goto(base+'/new');await p.getByRole('button',{name:/^Save/}).click();
@@ -1257,13 +1272,13 @@ async function freePort() {
     const tiles=drawn.labels.find(l=>l.text==='3%');
     if(drawn.labels.some(l=>l.halo)||!tiles?.outside||!drawn.labels.every(l=>l.inside)||drawn.labels.filter(l=>l.outside).length!==1)throw Error('pie shares: '+JSON.stringify(drawn.labels));
     if(!drawn.frames.length||drawn.frames.some(b=>b!=='none'))throw Error('a diagram that does not scroll keeps its edge shadows: '+JSON.stringify(drawn.frames));
-    // 17. Manage: Save title waits for an edit, Save sharing is the one primary button, Remove password sits under the password.
+    // 17. Manage: Save title waits for an edit and Save sharing is the one primary action.
     await ownerForm('/manage/p9-kitchen',{action:'share'});await ownerForm('/manage/p9-kitchen',{action:'password',password:'kitchen-password'});
     await p.goto(base+'/manage/p9-kitchen');
     if(!await p.getByRole('button',{name:'Save title'}).isDisabled())throw Error('Save title looks ready with nothing changed');
     await p.locator('#page-title').fill('Kitchen plan, renamed');if(await p.getByRole('button',{name:'Save title'}).isDisabled())throw Error('Save title stays off after an edit');
-    const manage=await p.evaluate(()=>{const save=[...document.querySelectorAll('#sharing button')].find(b=>b.textContent.trim()==='Save sharing'),remove=[...document.querySelectorAll('#sharing button')].find(b=>b.textContent.trim()==='Remove password'),probe=document.createElement('span');document.body.append(probe);probe.style.color='var(--accent)';const accent=getComputedStyle(probe).color;probe.remove();const filled=[...document.querySelectorAll('#sharing button:not([hidden])')].filter(b=>getComputedStyle(b).backgroundColor===accent&&!b.classList.contains('switch')).map(b=>b.textContent.trim());return {filled,under:document.querySelector('#share-password').closest('.field').contains(remove),quiet:getComputedStyle(remove).backgroundColor};});
-    if(manage.filled.join()!=='Save sharing'||!manage.under||manage.quiet!=='rgba(0, 0, 0, 0)')throw Error('manage sharing actions: '+JSON.stringify(manage));
+    const filled=await p.evaluate(()=>{const save=document.querySelector('#sharing button[value=sharing]'),background=getComputedStyle(save).backgroundColor;return [...document.querySelectorAll('#sharing button:not([hidden])')].filter(b=>getComputedStyle(b).backgroundColor===background).map(b=>b.textContent.trim());});
+    if(filled.join()!=='Save sharing'||await p.locator('#share-visibility').inputValue()!=='protected')throw Error('manage sharing actions: '+JSON.stringify(filled));
     // 12. An imported PDF offers its file once, and a visitor's copy offers none.
     await p.goto(base+'/settings');
     const imported=await p.evaluate(async()=>{const body=new FormData();body.set('csrf',document.querySelector('[name=csrf]').value);body.set('slug','p9-pdf');body.set('document',new File(['%PDF-1.4\n'+'x'.repeat(48000)],'boiler-service-2026.pdf',{type:'application/pdf'}));const r=await fetch('/import',{method:'POST',body,redirect:'manual'});return r.status||r.type;});
@@ -1366,6 +1381,7 @@ async function freePort() {
    }finally{await ph.close();}
   }
   await require('./check-public-display.cjs')(browser,base,publicBase);
+  await require('./check-sharing.cjs')(browser,base,publicBase);
   console.log('Headless Chromium passed: broken states put right (the owner\'s own name refused before any key dialog, taken link names never shown as addresses, Kindle addresses checked before saving with one amber warning, Send to Kindle failures named by cause with Try again only where it helps, the bar naming a section once its heading reaches the bar at 390, 820 and 1440px, never two truncations, one wrong password costing nothing and a held try keeping what was typed, spoken separators and no announced default, search snippets that explain the hit, the draft note as a toast, New page docked clear of the rows, file pages offering one download to the owner and authorised visitors, whole formatting samples and preview tables, numbers kept with their units, Minimal portraits, one-sentence refusals, toasts clear of the text, one primary action in sharing, and Mermaid labels clear of grid lines and halos), owner forms without browser bubbles, toasts that keep the page still, settings that save as you go, the shortcut setting, a phone library in the first screen, no sideways scrolling at 320px, dates in each browser time zone, 44px touch targets and unzoomed fields, one reader grid for every page type, contents that never float over custom pages and end between entries beside wide diagrams, full-width comparisons, the bar naming the section being read, keys that follow the shortcut setting and show their focus, a single truncation in the bar, reports that cannot steer or stretch the reader, Mermaid fetched only near its diagram, text alternatives for charts and diagrams, reduced motion as a fade, responsive readers, sandbox isolation, images, charts, imports, library lifecycle, matching share paths, passwords, revocation, editor preview/save, agent keys, settings, four themes and System applied in one click (every surface dark in Dark, Futuristic and System at night, reports following through the scheme message, custom HTML kept as its own sheet, shared pages on their own theme, the no-JavaScript form), Send to Kindle, the agent key dialog (create, copy, setup text, test, rotate and revoke in place, focus kept and returned), the shared shell, visible focus, touch targets, cached assets, deferred runtime, font loading per theme, the sharing control, the password gate, the import drop zone, draft restore (kept by page, expiring after 30 days, cleared on delete), themed errors, first run, search as you type, keyboard list navigation, undo archive, paging, editing saved pages and Markdown reports on phones (footnotes, scroll regions, diagrams, charts, pinned header rows and the dark report scheme), and the reader keyboard paths, overflow menu, copying in place, pinned header rows below the bar, end of page, visitor strip and contents without JavaScript.');
  }finally{
   if(browser)await browser.close();

@@ -319,7 +319,7 @@ func TestFormsShowValidationBesideTheField(t *testing.T) {
 		{"editor fake image", "/new", url.Values{"title": {"A title"}, "markdown": {"Words"}, "slug": {"fine-link"}, "images": {`{"x.png":"PD9waHA="}`}}, 400, []string{"Images must be PNG, JPEG, GIF or WebP", "Words"}},
 		{"rename empty", "/manage/report", url.Values{"action": {"rename"}, "title": {"   "}}, 400, append(field("page-title-error"), "Give the page a title.")},
 		{"rename long", "/manage/report", url.Values{"action": {"rename"}, "title": {strings.Repeat("Long ", 70)}}, 400, append(field("page-title-error"), "Shorten the title to 300 characters or fewer.")},
-		{"link taken while off", "/manage/report", url.Values{"action": {"share"}, "public_slug": {"bulbs"}}, 409, append(field("link-name-error"), linkTaken, `name="public_slug" value="bulbs"`, "Share at this link")},
+		{"link taken while off", "/manage/report", url.Values{"action": {"share"}, "public_slug": {"bulbs"}}, 409, append(field("link-name-error"), linkTaken, `name="public_slug" value="bulbs"`, "Share page")},
 		{"link invalid", "/manage/report", url.Values{"action": {"share"}, "public_slug": {"no spaces"}}, 400, append(field("link-name-error"), "Use letters, numbers, dashes or underscores", `value="no spaces"`)},
 		{"settings defaults", "/settings", url.Values{"action": {"defaults"}, "author": {"Keep this author"}, "template": {"report"}, "link_length": {"9"}}, 400, append(field("link-length-error"), "Choose a length from 3 to 7 characters.", `value="9"`, `value="Keep this author"`)},
 		{"settings author", "/settings", url.Values{"action": {"defaults"}, "author": {""}, "template": {"report"}, "link_length": {"4"}}, 400, append(field("default-author-error"), `value="4"`)},
@@ -419,7 +419,7 @@ func TestSharingControlConfirmsEachChangeInPlace(t *testing.T) {
 		_, _, body := request(t, private, "GET", "/manage/report", nil, "")
 		return string(body)
 	}
-	if body := view(); !strings.Contains(body, `role="switch" aria-checked="false"`) || !strings.Contains(body, `name="action" value="share"`) || !strings.Contains(body, "publish it at reports.example.com/report") || strings.Contains(body, `id="public-address"`) {
+	if body := view(); !strings.Contains(body, `<details class="sharing-setup">`) || !strings.Contains(body, "Set up sharing") || !strings.Contains(body, "Shared with a password") || strings.Contains(body, `data-copy-value=`) {
 		t.Fatalf("private state:\n%s", body)
 	}
 	steps := []struct {
@@ -428,16 +428,16 @@ func TestSharingControlConfirmsEachChangeInPlace(t *testing.T) {
 		says     string
 		state    []string
 	}{
-		{url.Values{"action": {"share"}}, "/manage/report?done=shared#sharing", "Shared. Anyone with the link can read this page.", []string{`aria-checked="true"`, `<strong>Shared.</strong>`, `name="public_slug" value="report"`, `data-copy-value="https://reports.example.com/report"`, "Save sharing", `Password <span class="field-optional">Optional</span>`}},
+		{url.Values{"action": {"share"}}, "/manage/report?done=shared#sharing", "Shared. Anyone with the link can read this page.", []string{"Stop sharing", `<strong>Shared.</strong>`, `name="public_slug" value="report"`, `data-copy-value="https://reports.example.com/report"`, "Save sharing"}},
 		{url.Values{"action": {"share"}, "public_slug": {"bulbs"}}, "/manage/report?done=relinked#sharing", "Link name saved.", []string{`data-copy-value="https://reports.example.com/bulbs"`}},
 		{url.Values{"action": {"share"}, "public_slug": {"lamps"}}, "/manage/report?done=relinked-old#sharing", "Link name saved. The old link no longer works.", []string{`data-copy-value="https://reports.example.com/lamps"`}},
-		{url.Values{"action": {"password"}, "password": {"first secret"}}, "/manage/report?done=password-set#sharing", "Password set. Visitors need it to read this page.", []string{"<strong>Shared with a password.</strong>", "Remove password", `class="field-badge"`, `id="copy-both"`}},
+		{url.Values{"action": {"password"}, "password": {"first secret"}}, "/manage/report?done=password-set#sharing", "Password set. Visitors need it to read this page.", []string{"<strong>Shared with a password.</strong>", `<option value="protected" selected`, `class="field-badge"`, `id="copy-both"`}},
 		{url.Values{"action": {"password"}, "password": {"second secret"}}, "/manage/report?done=password-changed#sharing", "Password changed.", []string{"<strong>Shared with a password.</strong>"}},
 		{url.Values{"action": {"remove_password"}}, "/manage/report?done=password-removed#sharing", "Password removed. Anyone with the link can read this page.", []string{"<strong>Shared.</strong>"}},
 		// The section's one Save takes a new link name and a new password together.
 		{url.Values{"action": {"sharing"}, "public_slug": {"lamps"}, "password": {"third secret"}}, "/manage/report?done=password-set#sharing", "Password set.", []string{"<strong>Shared with a password.</strong>"}},
 		{url.Values{"action": {"sharing"}, "public_slug": {"lamps"}}, "/manage/report?done=unchanged#sharing", "Nothing to save", []string{`data-copy-value="https://reports.example.com/lamps"`}},
-		{url.Values{"action": {"unshare"}}, "/manage/report?done=unshared#sharing", "Sharing is off. The public link no longer works.", []string{`aria-checked="false"`, "publish it at reports.example.com/lamps"}},
+		{url.Values{"action": {"unshare"}}, "/manage/report?done=unshared#sharing", "Sharing is off. The public link no longer works.", []string{"Set up sharing", `name="public_slug" value="lamps"`}},
 		{url.Values{"action": {"archive"}}, "/manage/report?done=archived#archive", "Archived. The page is hidden from your library list", []string{"Restore to library", `<div class="toast-actions">`, `<input type="hidden" name="action" value="restore">`, `<button>Undo</button></form>`}},
 		{url.Values{"action": {"restore"}}, "/manage/report?done=restored#archive", "Restored.", []string{"Archive page"}},
 		{url.Values{"action": {"rename"}, "title": {"Lamps, \r\nranked"}}, "/manage/report?done=renamed#title", "Title saved.", []string{">Lamps, ranked</textarea>"}},
@@ -496,7 +496,7 @@ func TestManageExplainsSharingSetup(t *testing.T) {
 		t.Fatal(status, string(body))
 	}
 	_, _, body := request(t, srv, "GET", "/manage/report", nil, "")
-	for _, want := range []string{"CAIRN_PUBLIC_BASE_URL", "CAIRN_PUBLIC_LISTEN", `href="https://github.com/rowesk/cairn/blob/main/docs/sharing.md"`, `aria-checked="false" aria-labelledby="sharing-title" aria-describedby="sharing-state" disabled`} {
+	for _, want := range []string{"CAIRN_PUBLIC_BASE_URL", "CAIRN_PUBLIC_LISTEN", `href="https://github.com/rowesk/cairn/blob/main/docs/sharing.md"`} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("not-configured state lacks %q", want)
 		}

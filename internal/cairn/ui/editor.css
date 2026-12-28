@@ -767,11 +767,25 @@
   }
 }
 
-/* Narrow phones keep every toolbar control on screen: the access button
-   keeps its icon, Save its verb. Both keep their full names for screen
-   readers through their labels. */
+/* Keep access beside Save. On the narrowest screens the view switch can
+   take its own row. */
 @media (max-width: 420px) {
-  .editor-actions .access-trigger #access-label,
+  .editor-actions {
+    flex-wrap: wrap;
+  }
+
+  .editor-actions .access-trigger {
+    margin-right: 0;
+  }
+
+  .editor-actions #save-button {
+    margin-left: auto;
+  }
+
+  .editor-actions .access-trigger > .icon:last-child {
+    display: none;
+  }
+
   .save-rest {
     position: absolute;
     width: 1px;
@@ -780,6 +794,22 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
   }
+}
+
+@media (max-width: 360px) {
+  .editor-actions {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    justify-items: start;
+  }
+
+  .editor-actions .mode-switch {
+    grid-column: 1 / -1;
+  }
+}
+
+.editor-password {
+  margin-bottom: var(--space-4);
 }
 
 /* Manage says why a page cannot be edited, under its title. */

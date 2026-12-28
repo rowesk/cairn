@@ -116,18 +116,35 @@
  const sharing = document.getElementById('sharing-form');
  if (sharing) {
   const key = 'cairn.share-password:' + sharing.dataset.page;
-  const password = sharing.querySelector('#share-password');
+  const password = sharing.querySelector('#share-password'), passwordSetting = document.getElementById('password-setting');
+  const name = sharing.querySelector('#link-name'), visibility = sharing.querySelector('#share-visibility');
+  const copy = sharing.querySelector('.copy-button'), both = document.getElementById('copy-both');
+  const update = () => {
+   const addressChanged = name.value.trim() !== sharing.dataset.savedName;
+   passwordSetting.hidden = visibility.value !== 'protected' && password.getAttribute('aria-invalid') !== 'true' && !password.disabled;
+   if (copy) copy.disabled = addressChanged;
+   if (both) both.disabled = addressChanged || !!password.value || visibility.value !== 'protected';
+  };
+  for (const field of [name, password, visibility]) field.addEventListener('input', update);
+  visibility.addEventListener('change', () => {
+   if (visibility.value !== 'protected' && !password.disabled) {
+    password.value = '';
+    cairnFields.clear(password);
+    update();
+   }
+  });
+  window.addEventListener('pageshow', update);
+  update();
   let known = '';
   try {
    known = sessionStorage.getItem(key) || '';
    sessionStorage.removeItem(key);
   } catch {}
-  if (!/^(password-set|password-changed|relinked-password)$/.test(done)) known = '';
+  if (!/^(password-set|password-changed|relinked-password|shared-password-set)$/.test(done)) known = '';
   sharing.addEventListener('submit', event => {
-   if (event.defaultPrevented || event.submitter?.value !== 'sharing' || !password?.value) return;
+   if (event.defaultPrevented || (event.submitter && event.submitter.value !== 'sharing') || !password?.value) return;
    try { sessionStorage.setItem(key, password.value); } catch {}
   });
-  const both = document.getElementById('copy-both');
   if (known && both) {
    both.hidden = false;
    both.addEventListener('click', () => copyText(both, sharing.dataset.publicUrl + '\nPassword: ' + known, null, 'Link and password copied.'));

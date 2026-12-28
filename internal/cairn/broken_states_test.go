@@ -321,9 +321,8 @@ func TestEditRefusalDoesNotRepeatItsHeading(t *testing.T) {
 	}
 }
 
-// Item 17: Save title waits for an edit, Save sharing is the section's one
-// primary button and Remove password sits under the password as a quiet
-// link.
+// Save title waits for an edit. The sharing form stages visibility changes,
+// with immediate revocation available as a separate action.
 func TestManageSharingHasOnePrimaryAction(t *testing.T) {
 	a := fxStart(t, "")
 	a.publish(t, "POST", "/api/pages", fxPage("p", "Page", "Request", "Body."))
@@ -336,9 +335,8 @@ func TestManageSharingHasOnePrimaryAction(t *testing.T) {
 	if !strings.Contains(body, `<button name="action" value="sharing">Save sharing</button>`) {
 		t.Error("Save sharing is not the primary button")
 	}
-	password := regexp.MustCompile(`(?s)<label class="field-label" for="share-password">.*?</div>\s*<div class="form-actions">`).FindString(body)
-	if !strings.Contains(password, `<button class="quiet-link remove-password" name="action" value="remove_password" formnovalidate>Remove password</button>`) {
-		t.Errorf("Remove password is not under the password field: %s", password)
+	if !strings.Contains(body, `name="visibility"`) || !strings.Contains(body, `<option value="protected" selected`) || strings.Contains(body, `value="remove_password"`) {
+		t.Error("password removal must be staged through the access choice")
 	}
 }
 

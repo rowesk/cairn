@@ -30,7 +30,7 @@ A page whose content is one stored file, shown with a filetype icon, its name, s
 
 ### Short link
 
-A stored HTTP or HTTPS target with a public address that redirects and counts GET visits. Owner-created links start shared; agent-created links stay private unless sharing is requested. Links have no passwords.
+A stored HTTP or HTTPS target with a public address that redirects and counts GET visits. The owner can create and share a link in one action; agent-created links stay private unless sharing is requested. Links have no passwords.
 
 ### Library
 
@@ -38,7 +38,7 @@ The owner's private collection of pages. Sharing a page does not grant access to
 
 ### Private page
 
-A page only the owner's authorised devices can open. New written pages and agent publications start private. Owner file uploads and owner-created links start shared.
+A page only the owner's authorised devices can open. New written pages, owner file imports and agent publications start private by default. The owner can choose to share a written page as they save it.
 
 ### Shared page
 
