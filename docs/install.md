@@ -7,7 +7,7 @@ Cairn ships as a single binary for 64-bit Linux: AMD64 for x86-64 PCs and server
 Download the archive for your architecture and `checksums.txt` from [Releases](https://github.com/rowesk/cairn/releases/latest). Run `uname -m`: `x86_64` means AMD64, `aarch64` means ARM64.
 
 ```sh
-VERSION=v0.4.0   # the version in the archive's name
+VERSION=v0.4.1   # the version in the archive's name
 sha256sum --ignore-missing --check checksums.txt
 tar -xzf cairn_${VERSION}_linux_arm64.tar.gz
 cd cairn_${VERSION}_linux_arm64

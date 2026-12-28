@@ -343,6 +343,13 @@ func (s *Server) readerNeighbours(p savedPage) (archived bool, previous, next *r
 	return archived, previous, next
 }
 
+// HTML stored as a file has no inline owner preview. For an unbranded
+// share, open the same isolated document at the private address, keeping
+// the normal owner tools available from Manage.
+func (p savedPage) HTMLFile() bool {
+	return p.File && directType(p.FileName) == "text/html; charset=utf-8"
+}
+
 func (s *Server) ownerReader(w http.ResponseWriter, r *http.Request, p savedPage) {
 	var shared, protected bool
 	var name string
@@ -358,5 +365,6 @@ func (s *Server) ownerReader(w http.ResponseWriter, r *http.Request, p savedPage
 		}
 		link = strings.TrimRight(s.cfg.PublicBaseURL, "/") + "/" + name
 	}
-	s.renderReader(w, r, p, p.Slug, true, shared, protected, link)
+	showControls := !shared || !p.HideBranding || !p.HTMLFile() || r.URL.Query().Get("reader") == "1"
+	s.renderReader(w, r, p, p.Slug, showControls, shared, protected, link)
 }

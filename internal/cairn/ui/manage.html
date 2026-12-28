@@ -21,6 +21,9 @@
 {{- if .Editable}}
 <a class="quiet-link" href="/edit/{{.Page.Slug}}">{{icon "pen"}}Edit page</a>
 {{- end}}
+{{- if and .Shared .Page.HideBranding .Page.HTMLFile}}
+<a class="quiet-link" href="/{{.Page.Slug}}?reader=1">File controls {{icon "arrow"}}</a>
+{{- end}}
 <a class="quiet-link" href="/{{.Page.Slug}}">Open page {{icon "arrow"}}</a>
 <button class="quiet" name="action" value="rename" data-save-when-changed="page-title" data-off-until-changed>Save title</button>
 </div>
@@ -94,7 +97,7 @@
 </div>
 <div class="toggle-row branding-choice">
 <label class="toggle-text" for="hide-branding"><span class="field-label">Hide Cairn branding</span>
-<small class="field-help" id="branding-help">Hide the header, byline, toolbar and footer on this shared page. Your private reader stays the same.</small></label>
+<small class="field-help" id="branding-help">Hide the header, byline, toolbar and footer on this shared page. {{if .Page.HTMLFile}}Your private link also opens the HTML full-screen. Use File controls here for the download and reader tools.{{else}}Your private reader stays the same.{{end}}</small></label>
 <input type="checkbox" class="toggle" role="switch" id="hide-branding" name="hide_branding" value="1" aria-describedby="branding-help"{{if .Page.HideBranding}} checked{{end}}>
 <input type="hidden" name="hide_branding" value="0">
 </div>
