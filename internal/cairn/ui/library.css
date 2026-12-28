@@ -970,7 +970,11 @@ html:has(#preview[open]) { overflow: hidden; }
   background: var(--control-bg);
 }
 
-.report-row .doc-mark.file-mark .file-icon { width: 100%; height: 100%; }
+/* Size the portrait SVG independently of its implicit grid track. */
+.report-row .doc-mark.file-mark .file-icon {
+  height: calc(var(--picture-size) - 2 * var(--space-1));
+  width: auto;
+}
 .library-picture .icon { width: 25px; height: 25px; }
 
 .row-head h2 { font: inherit; }
