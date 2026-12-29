@@ -20,7 +20,7 @@ var readerHTML string
 
 //go:embed ui/reader.js
 var readerBodyJS string
-var readerJS = focusJS + "\n" + readerBodyJS
+var readerJS = focusJS + "\n" + mediaJS + "\n" + readerBodyJS
 var readerView = pageView("reader", readerHTML, template.FuncMap{
 	"icon":        uiIcon,
 	"readerTitle": readerTitle,

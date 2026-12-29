@@ -1,3 +1,4 @@
+cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
 (() => {
  // Copy link: every [data-copy-link] copies the page's link and says so in place,
  // on the button itself, with the same words for screen readers.

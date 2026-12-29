@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// A short, silent mono WAV exercises native controls without a codec dependency.
+// A short, silent mono WAV exercises the player without a codec dependency.
 function silence() {
  const wav = Buffer.alloc(8044, 128);
  wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8,4); wav.write('WAVEfmt ',8);
@@ -81,16 +81,40 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await row('audio').locator('.sample-play').click();
   await owner.waitForFunction(()=>document.querySelector('#sample-player audio')?.currentTime>0);
   assert.equal(await owner.locator('#sample-player audio').getAttribute('src'),'/viewer-audio.wav');
+  const dock = owner.locator('#sample-player');
+  await dock.locator('.media-main').click();
+  assert(await dock.locator('audio').evaluate(el=>el.paused));
+  for (const speed of [1.25,2,1,1.5]) {
+   const choice = dock.getByRole('button',{name:speed+'×',exact:true});
+   await choice.click();
+   assert.equal(await choice.getAttribute('aria-pressed'),'true');
+   assert.equal(await dock.locator('audio').evaluate(el=>el.playbackRate),speed);
+  }
+  const seek = dock.getByRole('slider',{name:'Playback position'});
+  await seek.press('Home');
+  await seek.press('ArrowRight');
+  assert.equal(await dock.locator('audio').evaluate(el=>el.currentTime),1);
+  await dock.getByRole('button',{name:'Back 10 seconds'}).click();
+  assert.equal(await dock.locator('audio').evaluate(el=>el.currentTime),0);
+  await dock.getByRole('button',{name:'Forward 10 seconds'}).click();
+  assert.equal(await dock.locator('audio').evaluate(el=>el.currentTime),1);
+  await dock.getByRole('button',{name:'Mute',exact:true}).click();
+  assert(await dock.locator('audio').evaluate(el=>el.muted));
   await owner.getByRole('button',{name:'Close audio player'}).click();
   assert.equal(await owner.locator('#sample-player').count(),0);
   await title('audio').click();
   await owner.waitForURL(url=>url.pathname==='/viewer-audio');
-  await owner.waitForFunction(()=>document.querySelector('audio[controls]')?.duration===1);
+  await owner.waitForFunction(()=>document.querySelector('.media-player audio')?.duration===1);
+  assert.equal(await owner.locator('audio').evaluate(el=>el.playbackRate),1.5);
+  assert.equal(await owner.locator('.media-rate[aria-pressed=true]').innerText(),'1.5×');
+  await owner.locator('.media-main').click();
+  await owner.waitForFunction(()=>document.querySelector('audio').currentTime>0);
   assert.equal(await owner.locator('audio').getAttribute('src'),'/viewer-audio.wav');
   await owner.goBack();
   await row('audio').locator('.row-more').click();
   await owner.getByRole('menuitem',{name:'Preview file'}).click();
   await owner.waitForFunction(()=>document.querySelector('#preview-file audio')?.duration===1);
+  assert.equal(await owner.locator('#preview-file .media-rate').count(),4);
   const player = await owner.locator('#preview-file audio').elementHandle();
   await player.evaluate(el=>{el.loop=true; return el.play()});
   await owner.locator('#preview-next').click();
@@ -111,7 +135,7 @@ module.exports = async function checkFileView(browser, base, publicBase) {
   await owner.keyboard.press('Escape');
   await owner.waitForFunction(()=>!document.querySelector('#preview-file').childElementCount);
   await title('audio').press('Space');
-  await owner.locator('#preview-file audio').waitFor();
+  await owner.locator('#preview-file .media-main').waitFor();
   await owner.keyboard.press('Escape');
   await owner.setViewportSize({width:390,height:844});
   await checkIcons();

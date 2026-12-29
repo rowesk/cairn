@@ -364,6 +364,7 @@
   if (file) {
    frame.removeAttribute('src');
    filePane.append(file.content.cloneNode(true));
+   cairnPlayer($('audio, video', filePane));
    filePane.hidden = false;
    filePane.scrollTop = 0;
   } else {
@@ -412,7 +413,7 @@
   if (row) archive(row).then(() => next ? show(next) : dialog.close());
  };
  dialog.addEventListener('keydown', event => {
-  if (event.target.closest('audio, video') || typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target.closest('audio, video, .media-player') || typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'arrowdown' || (key === 'j' && !keysOff())) { event.preventDefault(); step(1); }
   else if (key === 'arrowup' || (key === 'k' && !keysOff())) { event.preventDefault(); step(-1); }
