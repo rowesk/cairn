@@ -74,16 +74,17 @@ module.exports = async function checkNavigation(browser, base, slug) {
   await page.goto(base+'/');
   await page.evaluate(()=>document.fonts.ready);
   const original = await geometry();
-  for (const inset of [0,59]) {
+  assert(original[0][1]>=38);
+  for (const inset of [38,59]) {
    await page.evaluate(top=>document.documentElement.style.setProperty('--owner-top',top+'px'),inset);
    const current = await geometry();
-   assert.deepEqual(current,original.map(([x,y,w,h])=>[x,y+inset,w,h]));
+   assert.deepEqual(current,original.map(([x,y,w,h])=>[x,y+inset-38,w,h]));
    const sky = await page.evaluate(()=>{
     const cap = document.querySelector('.sky-edge'), art = document.querySelector('#art');
     const css = getComputedStyle(cap), rect = cap.getBoundingClientRect();
     const theme = [...document.querySelectorAll('meta[name=theme-color]')].find(m=>!m.media || matchMedia(m.media).matches);
     return {position:css.position,top:rect.top,width:rect.width,height:rect.height,
-     colour:css.backgroundColor,header:getComputedStyle(cap.parentElement).backgroundColor,
+     colour:css.backgroundColor,header:getComputedStyle(document.querySelector(".topbar")).backgroundColor,
      sky:css.getPropertyValue('--sky').trim(),theme:theme.content,artTop:art.getBoundingClientRect().top,artHeight:art.clientHeight};
    });
    assert.equal(sky.position,'fixed');
@@ -95,6 +96,12 @@ module.exports = async function checkNavigation(browser, base, slug) {
    assert.equal(sky.sky,sky.theme);
    assert.equal(sky.artTop,inset);
    assert.equal(sky.artHeight,180);
+  }
+  for (const route of ['/settings','/new','/import','/manage/'+slug,'/'+slug]) {
+   await page.goto(base+route);
+   const top = await page.locator('.brand').first().evaluate(el=>el.getBoundingClientRect().top);
+   assert(top>=38,route+' puts controls under the iOS top fade');
+   assert.equal(await page.locator('.sky-edge').evaluate(el=>el.getBoundingClientRect().height),38);
   }
   assert.deepEqual(errors,[]);
   console.log('Owner navigation, command search and settings anchors passed.');

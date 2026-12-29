@@ -437,6 +437,7 @@ func (s *Server) previewMessage(w http.ResponseWriter, r *http.Request, status i
 
 func (s *Server) renderEditor(w http.ResponseWriter, d editorData, status int) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("X-Cairn-View", "owner")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; "+uiAssetPolicy+"; img-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
 	w.WriteHeader(status)
 	editorView.Execute(w, d)

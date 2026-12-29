@@ -8,18 +8,18 @@
  const root = document.documentElement;
  const modifiers = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn'];
  root.dataset.inputModality = 'pointer';
- document.addEventListener('pointerdown', () => { root.dataset.inputModality = 'pointer'; }, true);
- document.addEventListener('keydown', event => {
+ pageListen(document, 'pointerdown', () => { root.dataset.inputModality = 'pointer'; }, true);
+ pageListen(document, 'keydown', event => {
   if (!modifiers.includes(event.key)) root.dataset.inputModality = 'keyboard';
  }, true);
  // A frame that takes focus can't match :focus; mark it for focus.css.
  const frames = () => document.querySelectorAll('iframe.has-focus');
- addEventListener('blur', () => setTimeout(() => {
+ pageListen(window, 'blur', () => setTimeout(() => {
   const now = document.activeElement;
   for (const f of frames()) if (f !== now) f.classList.remove('has-focus');
   if (now?.tagName === 'IFRAME') now.classList.add('has-focus');
  }));
- addEventListener('focus', () => { for (const f of frames()) f.classList.remove('has-focus'); });
+ pageListen(window, 'focus', () => { for (const f of frames()) f.classList.remove('has-focus'); });
 })();
 
 // A codec or image format may work in one browser and fail in another.
@@ -29,7 +29,7 @@
  const failed = el => {
   if (el.matches?.('img.file-preview, audio.file-preview, video.file-preview')) el.hidden = true;
  };
- document.addEventListener('error', event => failed(event.target), true);
+ pageListen(document, 'error', event => failed(event.target), true);
  for (const el of document.querySelectorAll('.file-page .file-preview')) {
   if (el.error || (el.complete && !el.naturalWidth)) failed(el);
  }
@@ -56,7 +56,7 @@
  window.cairnFollowScheme = frame => {
   const send = () => { try { frame.contentWindow?.postMessage(cairnScheme(), '*'); } catch {} };
   frame.addEventListener('load', send);
-  night.addEventListener?.('change', send);
+  pageListen(night, 'change', send);
   send();
  };
 })();
@@ -103,11 +103,11 @@
  }
  const start = () => {
   localize(document);
-  new MutationObserver(changes => {
+  pageObserver(new MutationObserver(changes => {
    for (const c of changes) for (const n of c.addedNodes) if (n.nodeType === 1) localize(n.matches?.('time[data-local]') ? n.parentElement : n);
-  }).observe(document.body, {childList: true, subtree: true});
+  })).observe(document.body, {childList: true, subtree: true});
  };
- if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+ if (document.readyState === 'loading') pageListen(document, 'DOMContentLoaded', start);
  else start();
 })();
 
@@ -279,7 +279,7 @@
  window.cairnFields = {show, clear, check};
  const ruled = '[required], [pattern], [minlength], [type=email], [min], [max]';
 
- document.addEventListener('submit', event => {
+ pageListen(document, 'submit', event => {
   const form = event.target;
   if (!form.noValidate) return;
   // A button that skips the checks, such as Preview, skips them here too.
@@ -300,7 +300,7 @@
  // A field that has been put right loses its message as the person types.
  // Only fields with rules of their own: a page that checks a field itself
  // (the editor's link name) clears that error itself.
- document.addEventListener('input', event => {
+ pageListen(document, 'input', event => {
   const field = event.target;
   if (field.getAttribute?.('aria-invalid') !== 'true' || !field.form?.noValidate || !field.matches(ruled)) return;
   if (!check(field)) clear(field);

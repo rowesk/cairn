@@ -116,7 +116,7 @@
 }
 
 /* Keep the artwork edge-to-edge while the controls clear the sensor housing. */
-html:has(.owner-workspace) {
+html:has(.owner-workspace, .reading-shell, .visitor) {
   --owner-top: env(safe-area-inset-top, 0px);
   --owner-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 }

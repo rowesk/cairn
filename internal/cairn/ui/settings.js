@@ -48,7 +48,7 @@
   }
  }
 
- document.addEventListener('click', async event => {
+ pageListen(document, 'click', async event => {
   const pickButton = event.target.closest('[data-pick]');
   if (pickButton) { pick(pickButton.dataset.pick); return; }
   const remove = event.target.closest('[data-remove]');
@@ -65,7 +65,7 @@
  });
 
  // Rows can be redrawn after a key changes, so menus are placed from one listener.
- document.addEventListener('toggle', event => {
+ pageListen(document, 'toggle', event => {
   const menu = event.target;
   if (!(menu instanceof HTMLElement) || !menu.classList.contains('person-menu') || !menu.matches(':popover-open')) return;
   const button = document.querySelector('[popovertarget="' + menu.id + '"]'), r = button.getBoundingClientRect();
@@ -211,7 +211,7 @@
   state.textContent = 'Creating a key for ' + name + '…';
   change('key_create');
  };
- document.addEventListener('click', event => {
+ pageListen(document, 'click', event => {
   const button = event.target.closest('[data-key-name]');
   if (!button) return;
   if ('keyCreate' in button.dataset) { createFor(button.dataset.keyName, button); return; }
@@ -573,7 +573,7 @@
   index.classList.toggle('has-later', index.scrollLeft + index.clientWidth < index.scrollWidth - 1);
  }
  index.addEventListener('scroll', edges, {passive: true});
- new ResizeObserver(edges).observe(index);
+ pageObserver(new ResizeObserver(edges)).observe(index);
  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
  let current, queued = false;
  const update = () => {
@@ -599,9 +599,9 @@
   if (!queued) requestAnimationFrame(update);
   queued = true;
  };
- addEventListener('hashchange', schedule);
- addEventListener('scroll', schedule, {passive: true});
- addEventListener('resize', schedule);
- new ResizeObserver(schedule).observe(document.querySelector('.settings-content'));
+ pageListen(window, 'hashchange', schedule);
+ pageListen(window, 'scroll', schedule, {passive: true});
+ pageListen(window, 'resize', schedule);
+ pageObserver(new ResizeObserver(schedule)).observe(document.querySelector('.settings-content'));
  update();
 })();

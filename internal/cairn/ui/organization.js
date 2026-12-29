@@ -311,43 +311,8 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
   if(e.target.closest('[data-group-options]')) item(row);
  });
  // Use the private file URL from the existing preview template, never a public link.
- let playing = null;
- function play(row, control) {
-  if (playing?.control === control) {
-   if (playing.audio.paused) playing.audio.play().catch(playing.error);
-   else playing.audio.pause();
-   return;
-  }
-  playing?.stop();
-  const audio = row.querySelector('.file-template').content.querySelector('audio').cloneNode(true);
-  const label = el('strong',row.dataset.title);
-  const stop = () => {
-   audio.pause();
-   reflect(false);
-   player.remove();
-   audio.removeAttribute('src');
-   audio.load();
-   playing = null;
-  };
-  const close = button('×',stop,'org-close');
-  close.setAttribute('aria-label','Close audio player');
-  const player = line(label,close,audio);
-  player.id='sample-player';
-  function reflect(on) {
-   control.setAttribute('aria-pressed',String(on));
-   control.setAttribute('aria-label',(on?'Pause ':'Play ')+row.dataset.title);
-   control.querySelector('path').setAttribute('d',on?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8Z');
-  }
-  const error = reason => { if (reason.name !== 'AbortError' && playing?.audio===audio) say('Audio playback failed. Open the file to download it.',null,'error'); };
-  audio.onplay=()=>reflect(true);
-  audio.onpause=()=>reflect(false);
-  cairnPlayer(audio);
-  sheet.append(player);
-  playing={audio,control,stop,error};
-  audio.play().catch(error);
- }
  function decorate(root) {
-  if (playing && !playing.control.isConnected) playing.stop();
+
   for(const info of root.querySelectorAll('template.organization')) {
    const data=JSON.parse(info.dataset.info);
    tags=data.Tags;
@@ -359,10 +324,10 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
    showActive();
    for(const row of container.querySelectorAll(':scope .report-row:not([data-organized])')) {
     row.dataset.organized='';
-    const audioButton=row.querySelector('.sample-play');
-    if(audioButton && row.querySelector('.file-template').content.querySelector('audio')) {
-     audioButton.hidden=false;
-     audioButton.onclick=()=>play(row,audioButton);
+    const playButton=row.querySelector('.sample-play');
+    if(playButton) {
+     const source=row.querySelector('.file-template')?.content.querySelector('audio,video');
+     if(source) cairnDock.row(playButton,source);
     }
     const id=row.dataset.id;
     labels[id]=data.Labels[id] || [];
@@ -392,6 +357,7 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
     if(tree && expanded.has(id) && row.querySelector('[data-expand]')) expand(row);
    }
   }
+  cairnDock.reflect();
  }
  return {upgrade:decorate,item,restore};
 }

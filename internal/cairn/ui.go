@@ -10,7 +10,12 @@ import (
 )
 
 //go:embed ui/focus.js
-var focusJS string
+var focusBodyJS string
+
+//go:embed ui/navigation.js
+var navigationJS string
+
+var focusJS = navigationJS + "\n" + focusBodyJS
 
 //go:embed ui/layout.html
 var layoutHTML string
@@ -22,7 +27,12 @@ var libraryHTML string
 var libraryBodyJS string
 
 //go:embed ui/media.js
-var mediaJS string
+var playerJS string
+
+//go:embed ui/dock.js
+var dockJS string
+
+var mediaJS = playerJS + "\n" + dockJS
 
 //go:embed ui/organization.js
 var organizationJS string

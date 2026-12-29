@@ -6,8 +6,8 @@
   menu.addEventListener('focusout', event => {
    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
   });
-  document.addEventListener('click', event => { if (!menu.contains(event.target)) menu.open = false; });
-  document.addEventListener('keydown', event => {
+  pageListen(document, 'click', event => { if (!menu.contains(event.target)) menu.open = false; });
+  pageListen(document, 'keydown', event => {
    if (event.key === 'Escape' && menu.open) {
     menu.open = false;
     menu.querySelector('summary').focus();
@@ -45,7 +45,7 @@
    } catch { /* Storage can be disabled. */ }
   }
   dialog.close();
-  location.assign(command.href);
+  cairnVisit(command.href);
  }
 
  const create = [
@@ -269,7 +269,7 @@
  }
 
  launch.addEventListener('click', open);
- document.addEventListener('keydown', event => {
+ pageListen(document, 'keydown', event => {
   if (event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
   if (!dialog.open && document.querySelector('dialog[open]')) return;
   event.preventDefault();

@@ -81,7 +81,7 @@ function cairnPlayer(media) {
   seek.max = ready ? media.duration : 1;
   seek.value = media.currentTime;
   const percent = ready ? media.currentTime / media.duration * 100 : 0;
-  seek.style.setProperty('--played',percent+'%');
+  player.style.setProperty('--played',percent+'%');
   elapsed.textContent = time(media.currentTime);
   duration.textContent = time(media.duration);
   seek.setAttribute('aria-valuetext',elapsed.textContent+' of '+duration.textContent);
@@ -148,11 +148,12 @@ function cairnPlayer(media) {
  }
  if (video) {
   media.addEventListener('click',()=>{ if (!media.controls) toggle(); });
-  if (document.pictureInPictureEnabled && media.requestPictureInPicture) {
+  if ((document.pictureInPictureEnabled && media.requestPictureInPicture) || media.webkitSetPresentationMode) {
    output.append(action('pip','Picture in picture',async()=>{
     try {
      if (document.pictureInPictureElement===media) await document.exitPictureInPicture();
-     else await media.requestPictureInPicture();
+     else if (document.pictureInPictureEnabled && media.requestPictureInPicture) await media.requestPictureInPicture();
+     else media.webkitSetPresentationMode(media.webkitPresentationMode==='picture-in-picture'?'inline':'picture-in-picture');
     } catch { note.textContent='Picture in picture is unavailable.'; }
    }));
    output.lastElementChild.classList.add('media-pip');
@@ -178,7 +179,10 @@ function cairnPlayer(media) {
  updateTime();
  markSpeed();
  media.addEventListener('error',()=>{
-  if (player.closest('#sample-player')) note.textContent='This audio cannot play in this browser.';
+  if (player.closest('#sample-player')) {
+   cairnDock.fold(false);
+   note.textContent='This file cannot play in this browser.';
+  }
   else player.hidden = true;
  });
 }

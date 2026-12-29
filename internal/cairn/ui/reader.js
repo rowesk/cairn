@@ -1,4 +1,4 @@
-cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
+cairnDock.file(document.querySelector('.file-page audio, .file-page video'));
 (() => {
  // Copy link: every [data-copy-link] copies the page's link and says so in place,
  // on the button itself, with the same words for screen readers.
@@ -39,7 +39,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
    timers.set(button,setTimeout(()=>button.classList.remove('is-copied'),2000));
   });
  }
- document.addEventListener('pointerdown',event=>{if(status.classList.contains('is-failed')&&!status.contains(event.target)){status.classList.remove('is-failed');status.textContent='';}});
+ pageListen(document, 'pointerdown',event=>{if(status.classList.contains('is-failed')&&!status.contains(event.target)){status.classList.remove('is-failed');status.textContent='';}});
 })();
 
 (() => {
@@ -58,7 +58,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
   const open=toggle.getAttribute('aria-expanded')!=='true';
   toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Show less':'Show full request';box.classList.toggle('is-clamped',!open);
  });
- check();window.addEventListener('resize',check);document.fonts?.ready.then(check);
+ check();pageListen(window, 'resize',check);document.fonts?.ready.then(check);
 })();
 
 (() => {
@@ -73,7 +73,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
  // The rail may float only on Cairn's own templates that keep their text in the column.
  const railAllowed=body.classList.contains('rail-layout');
  // Bar height plus breathing room, so a jumped-to heading is not hidden under the bar.
- const offset=64;
+ const offset=64+(parseFloat(getComputedStyle(bar).paddingTop)||0);
  let pending=false,shown=false,floating=false,sheet=null,opener=null,openedAt=0,menuFrom='cover',menuAt=0,width=innerWidth,flowing=true,growth=[],restore=null,positions=new Map(),starts=new Map(),active=null,lastView='',layout=null,returnTo=null;
  let wanted=null;try{wanted=decodeURIComponent(location.hash.slice(1));}catch{}
  if(!ids.has(wanted))wanted=null;
@@ -81,17 +81,17 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
  // for its report height before restoring. Cached pages keep native scrolling.
  let resume=null;
  if(menu&&frame){
-  if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&Number.isFinite(history.state?.readerY)){
+  if((window.cairnRestoring || performance.getEntriesByType('navigation')[0]?.type==='back_forward') && Number.isFinite(history.state?.readerY)){
    resume=history.state.readerY;
    wanted=null;
   }
-  addEventListener('pagehide',()=>{
+  pageListen(window, 'pagehide',()=>{
    try{history.replaceState({...history.state,readerY:scrollY},'');}catch{}
   });
  }
  // A deep link follows the report's late layout shifts (fonts, images) until the reader scrolls.
  let settle=0;
- for(const type of ['wheel','touchstart','keydown'])addEventListener(type,()=>{wanted=null;resume=null;},{passive:true,once:true});
+ for(const type of ['wheel','touchstart','keydown'])pageListen(window, type,()=>{wanted=null;resume=null;},{passive:true,once:true});
 
  // The title in the bar opens page details; on a phone it shows the current section and opens the contents.
  const titleSheet=()=>phone.matches&&toc?'contents':'details';
@@ -111,8 +111,8 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
   if(cut(page)||cut(section))title.classList.add('section-only');
  }
  // Any later change of room refits it: the bar's fonts arriving, the contents button coming or going.
- document.fonts?.addEventListener?.('loadingdone',()=>fitTitle());
- if(window.ResizeObserver){let fitting=0;const refit=new ResizeObserver(()=>{cancelAnimationFrame(fitting);fitting=requestAnimationFrame(fitTitle);});refit.observe(title);refit.observe(bar);}
+ pageListen(document.fonts, 'loadingdone',()=>fitTitle());
+ if(window.ResizeObserver){let fitting=0;const refit=pageObserver(new ResizeObserver(()=>{cancelAnimationFrame(fitting);fitting=requestAnimationFrame(fitTitle);}));refit.observe(title);refit.observe(bar);}
 
  // One sheet at a time drops below the bar: page details or, when the rail does not float, the contents.
  // Opening one moves focus into it; Escape, the backdrop, focus leaving it or scrolling away closes it.
@@ -149,11 +149,11 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
   if(!to)return setTimeout(leftSheet);
   if(sheet&&!box.contains(to)&&to!==title&&to!==contentsButton)closeSheet(false);
  });
- addEventListener('blur',()=>{leftSheet();setTimeout(leftSheet);});
+ pageListen(window, 'blur',()=>{leftSheet();setTimeout(leftSheet);});
  title.addEventListener('click',()=>{const name=titleSheet();sheet===name?closeSheet(true):openSheet(name,title);});
  contentsButton?.addEventListener('click',()=>sheet==='contents'?closeSheet(true):openSheet('contents',contentsButton));
  scrim.addEventListener('click',()=>closeSheet(false));
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&sheet){event.preventDefault();closeSheet(true);}});
+ pageListen(document, 'keydown',event=>{if(event.key==='Escape'&&sheet){event.preventDefault();closeSheet(true);}});
 
  // The bar takes over from the toolbar and stays for the rest of the read. It also stays while it
  // holds focus, an open sheet or its menu, so focus never drops to the page.
@@ -245,7 +245,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
   panel.classList.toggle('is-cut',list-scrolled>height+1);
  }
  const queue=()=>{if(!pending){pending=true;requestAnimationFrame(update);}};
- window.addEventListener('scroll',queue,{passive:true});
+ pageListen(window, 'scroll',queue,{passive:true});
  panel?.addEventListener('scroll',queue,{passive:true});
 
  // The report grows to its full height so the window does all the scrolling. A report that keeps
@@ -316,7 +316,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
    else if(type==='cairn:report-height'&&flowing&&Number.isFinite(data.height)&&data.height>=1)resize(data.height);
   }
  }
- window.addEventListener('message',event=>{
+ pageListen(window, 'message',event=>{
   if(event.source!==frame?.contentWindow)return;
   const data=event.data,type=data?.type;
   if(typeof type!=='string')return;
@@ -377,8 +377,8 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
  }
  frame?.addEventListener('load',measure);
  if(frame)cairnFollowScheme(frame);
- window.addEventListener('resize',()=>{if(innerWidth!==width){width=innerWidth;measure();place();}syncTitle();fitTitle();lastView='';queue();});
- phone.addEventListener?.('change',()=>{closeSheet(false);syncTitle();});
+ pageListen(window, 'resize',()=>{if(innerWidth!==width){width=innerWidth;measure();place();}syncTitle();fitTitle();lastView='';queue();});
+ pageListen(phone, 'change',()=>{closeSheet(false);syncTitle();});
 
  // Only the owner has a More menu. The queue has no saved state and does
  // no work until requested. A narrow screen uses the native modal focus trap.
@@ -500,16 +500,16 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
    if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    if(link.href===location.href){event.preventDefault();close(true);}
   });
-  document.addEventListener('keydown',event=>{
+  pageListen(document, 'keydown',event=>{
    if(drawer.open&&event.key==='Escape'&&!event.defaultPrevented&&!document.querySelector(':popover-open')){
     event.preventDefault();close(true);
    }
   });
-  wide.addEventListener('change',()=>close(false));
-  addEventListener('pagehide',()=>close(false));
-  addEventListener('pageshow',event=>{if(event.persisted)close(false);});
-  addEventListener('popstate',()=>close(false));
-  addEventListener('hashchange',()=>close(false));
+  pageListen(wide, 'change',()=>close(false));
+  pageListen(window, 'pagehide',()=>close(false));
+  pageListen(window, 'pageshow',event=>{if(event.persisted)close(false);});
+  pageListen(window, 'popstate',()=>close(false));
+  pageListen(window, 'hashchange',()=>close(false));
  }
 
  // The overflow menu belongs to whichever More button opened it, in the toolbar or the bar.
@@ -559,10 +559,10 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
    return true;
   }
   const neighbour=document.querySelector(key==='['?'.end-page.is-previous':key===']'?'.end-page.is-next':null);
-  if(neighbour){location.href=neighbour.href;return true;}
+  if(neighbour){cairnVisit(neighbour.href);return true;}
   return false;
  }
- document.addEventListener('keydown',event=>{
+ pageListen(document, 'keydown',event=>{
   if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey||event.isComposing||!keys.has(event.key))return;
   const target=event.target;
   if(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target===frame)return;
@@ -571,7 +571,7 @@ cairnPlayer(document.querySelector('.file-page audio, .file-page video'));
 
  // An iframe never matches :focus while its document holds focus, so the reader marks it.
  const frameFocus=()=>setTimeout(()=>body.classList.toggle('frame-focused',document.activeElement===frame));
- addEventListener('blur',frameFocus);addEventListener('focus',frameFocus);document.addEventListener('focusin',frameFocus);
+ pageListen(window, 'blur',frameFocus);pageListen(window, 'focus',frameFocus);pageListen(document, 'focusin',frameFocus);
 
  syncTitle();measure();update();
 })();

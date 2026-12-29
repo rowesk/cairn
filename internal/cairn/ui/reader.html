@@ -99,6 +99,7 @@
 </head>
 <body class="reading-shell{{if .Contents}} has-contents{{end}}{{if .Rail}} rail-layout{{end}}{{if .Owner}} is-owner{{else}} is-public{{end}}{{if .Custom}} is-custom{{end}}{{if .Shared}} is-shared{{end}}{{if .Protected}} is-protected{{end}}{{if .FixedReport}} report-fixed{{end}}" {{if .PreviewOnly}}data-visitor-preview{{end}} data-link="{{.Link}}"{{with .ReportLimit}} data-report-limit="{{.}}"{{end}}>
 {{template "skip-link"}}
+<div class="sky-edge" aria-hidden="true"></div>
 {{- if and .Owner (not .Custom)}}
 <header class="reader-cover blue-hour{{if .OwnTitle}} has-own-title{{end}}" id="cover">
 {{- template "owner-nav" .}}

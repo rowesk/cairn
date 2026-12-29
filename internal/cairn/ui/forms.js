@@ -89,7 +89,7 @@
    if (/[\r\n]/.test(area.value)) area.value = area.value.replace(/[\r\n]+/g, ' ');
    fit();
   });
-  window.addEventListener('resize', fit);
+  pageListen(window, 'resize', fit);
   fit();
  });
 
@@ -124,7 +124,7 @@
     preview.href = target.href;
    };
    brand.addEventListener('change', syncPreview);
-   window.addEventListener('pageshow', syncPreview);
+   pageListen(window, 'pageshow', syncPreview);
    syncPreview();
   }
   const key = 'cairn.share-password:' + sharing.dataset.page;
@@ -152,7 +152,7 @@
     update();
    }
   });
-  window.addEventListener('pageshow', update);
+  pageListen(window, 'pageshow', update);
   update();
   let known = '';
   try {

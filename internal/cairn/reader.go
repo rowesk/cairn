@@ -257,6 +257,9 @@ func (s *Server) renderReader(w http.ResponseWriter, r *http.Request, p savedPag
 		_ = readerView.ExecuteTemplate(w, "content-only", d)
 		return
 	}
+	if owner {
+		w.Header().Set("X-Cairn-View", "owner")
+	}
 	_ = readerView.Execute(w, d)
 }
 

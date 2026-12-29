@@ -39,7 +39,7 @@
  // when the owner edits the order, searches or filters by author.
  const longPlaceholder = search.placeholder;
  const fitPlaceholder = () => { search.placeholder = narrow.matches ? search.dataset.shortPlaceholder : longPlaceholder; };
- narrow.addEventListener('change', fitPlaceholder);
+ pageListen(narrow, 'change', fitPlaceholder);
  fitPlaceholder();
  const toggle = $('#filter-toggle'), order = form.elements.sort, author = form.elements.agent;
  const expand = open => {
@@ -144,7 +144,7 @@
    if (act === 'manage') item.href = '/manage/' + slug;
   });
  };
- document.addEventListener('click', event => {
+ pageListen(document, 'click', event => {
   const button = event.target.closest('button.row-more');
   if (!button || rowMenu.matches(':popover-open')) return;
   menuButton = button;
@@ -344,7 +344,7 @@
  let current = null, trigger = null;
  const show = async row => {
   if (!row) return;
-  if (narrow.matches) { location.href = $('.row-title', row).href; return; }
+  if (narrow.matches) { cairnVisit($('.row-title', row).href); return; }
   current = row;
   select(row, false);
   const slug = row.dataset.slug, all = previewRows(), at = all.indexOf(row);
@@ -389,7 +389,7 @@
   if (at < 0 || !all[at + n]) return;
   show(all[at + n]);
  };
- document.addEventListener('click', event => {
+ pageListen(document, 'click', event => {
   const link = event.target.closest('a[data-preview]');
   if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.detail === 0 || narrow.matches || typeof dialog.showModal !== 'function') return;
   event.preventDefault();
@@ -424,7 +424,7 @@
  frame.addEventListener('load', () => {
   try { frame.contentWindow?.postMessage({type: 'cairn:keys', keys: keysOff() ? ['Escape'] : ['Escape', 'j', 'k']}, '*'); } catch {}
  });
- window.addEventListener('message', event => {
+ pageListen(window, 'message', event => {
   if (event.source !== frame.contentWindow || event.data?.type !== 'cairn:key') return;
   if (!dialog.open || document.activeElement !== frame) return;
   const key = String(event.data.key);
@@ -444,6 +444,7 @@
  // Search as you type. The address follows the list, so a search can be
  // shared and Back returns to where you were.
  let controller = null, timer = 0, session = false;
+ cairnPage.signal.addEventListener('abort',()=>{ clearTimeout(timer); controller?.abort(); countRequest?.abort(); });
  const address = () => {
   const params = new URLSearchParams();
   for (const [name, value] of new FormData(form)) if (value !== '') params.set(name, value);
@@ -518,7 +519,7 @@
   author.focus();
  });
  form.addEventListener('submit', event => { event.preventDefault(); clearTimeout(timer); refresh(); });
- addEventListener('popstate', () => {
+ pageListen(window, 'popstate', () => {
   clearTimeout(timer);
   const params = new URL(location.href).searchParams;
   organizer.restore(params);
@@ -585,7 +586,7 @@
  hint?.addEventListener('click', () => sheetOfKeys.showModal());
  $('#close-shortcuts').addEventListener('click', () => sheetOfKeys.close());
  sheetOfKeys.addEventListener('click', event => { if (event.target === sheetOfKeys) sheetOfKeys.close(); });
- document.addEventListener('keydown', event => {
+ pageListen(document, 'keydown', event => {
   if (event.defaultPrevented) return;
   const key = event.key, active = document.activeElement;
   if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'z' && lastUndo && !typing(event.target)) {
@@ -616,9 +617,9 @@
  const canvas = document.getElementById('art');
  const edge = document.querySelector('.sky-edge');
  if (edge && getComputedStyle(edge).display !== 'none') {
-  new IntersectionObserver(([entry]) => {
+  pageObserver(new IntersectionObserver(([entry]) => {
    edge.classList.toggle('past-sky', !entry.isIntersecting);
-  }).observe(canvas);
+  })).observe(canvas);
  }
  const mobile = () => matchMedia('(max-width: 795px)').matches;
  let paintedKey = null;
@@ -1067,7 +1068,7 @@
   timer = setTimeout(paint, 120);
  }
  paint();
- new ResizeObserver(redraw).observe(canvas);
- matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
- new MutationObserver(redraw).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+ pageObserver(new ResizeObserver(redraw)).observe(canvas);
+ pageListen(matchMedia('(prefers-color-scheme: dark)'), 'change', redraw);
+ pageObserver(new MutationObserver(redraw)).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 })();

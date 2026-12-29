@@ -92,7 +92,9 @@ The library shows all types together. Filter by type to see just pages, HTML, fi
 
 Upload files up to 512 MiB through Import. Owner imports stay private until shared in Manage. Agent uploads stay private unless the owner explicitly asks for sharing. Open a file in the library to view it or play it privately. On desktop, use **Preview file** in the row menu or press **Space** to stay in the list. Press **J** or **K** to move through the drawer. Cairn shows images, PDFs, video and audio the browser supports. The owner can also preview sandboxed HTML and read plain text files up to 1 MiB. Archives, unsupported formats and unplayable media keep the file icon, name, size and download button.
 
-Use the play button beside an audio file to listen from the library. The library player, preview drawer and file reader let you scrub, skip ten seconds and switch between 1×, 1.25×, 1.5× and 2×. Cairn remembers the speed in the current tab. With the seek bar focused, the left and right arrows move five seconds.
+Use the play button beside an audio or video file to start it in the bottom player. Tap the title or the down arrow to minimise it. You can filter the library, open reports and browse Settings while it plays. Closing the player, reloading the tab or leaving Cairn stops playback. On supported devices, use the lock screen for audio and select Picture in Picture before switching apps to keep watching video.
+
+The library player, preview drawer and file reader let you scrub, skip ten seconds and switch between 1×, 1.25×, 1.5× and 2×. Cairn remembers the speed in the current tab. With the seek bar focused, the left and right arrows move five seconds.
 
 File pages offer Download and Copy direct link. Direct addresses such as `/abc.png` show images, PDFs, video and audio in the browser. HTML and SVG run in a sandbox with an opaque origin. Other binary types download. Passwords protect both the file page and its direct address.
 

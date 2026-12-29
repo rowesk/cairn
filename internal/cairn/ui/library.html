@@ -5,7 +5,7 @@
 {{- define "body-class" -}}traverse-library{{end}}
 {{- define "main-class" -}}workspace{{end}}
 
-{{- define "panorama" -}}<div class="sky-edge" aria-hidden="true"></div><canvas id="art" aria-hidden="true"></canvas>{{- end}}
+{{- define "panorama" -}}<canvas id="art" aria-hidden="true"></canvas>{{- end}}
 {{- define "breadcrumb" -}}{{""}}{{- end}}
 
 {{- define "library-tabs" -}}
@@ -170,7 +170,7 @@
 {{- if .Unread}}<span class="unread-dot" aria-hidden="true" title="Not opened yet"></span>{{end}}
 <div class="row-head">
 <h2>{{if eq .Kind "group"}}<button class="row-title" type="button" data-expand aria-expanded="false"><span class="row-title-text">{{.Title}}</span></button>{{else}}<a class="row-title" href="/{{.Slug}}{{$.From}}" {{if and (eq .Kind "page") (not .Children)}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a>{{end}}</h2>
-{{if eq .Format "Audio"}}<button type="button" class="sample-play" aria-label="Play {{.Title}}" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></button>{{end}}
+{{if or (eq .Format "Audio") (eq .Format "Video")}}<button type="button" class="sample-play" aria-label="Play {{.Title}}" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></button>{{end}}
 {{if and $.Tree (or .Children (eq .Kind "group"))}}<button class="group-count" type="button" data-expand aria-expanded="false" aria-label="Contents of {{.Title}}">{{.Children}} <span>{{if eq .Children 1}}item{{else}}items{{end}}</span>{{icon "chevron"}}</button>{{end}}
 </div>
 {{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>

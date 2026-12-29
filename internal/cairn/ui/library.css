@@ -635,6 +635,15 @@ html:has(#preview[open]) { overflow: hidden; }
    Only this strip stays at the edge. The panorama scrolls with the list. */
 .sky-edge { display: none; }
 @supports (-webkit-touch-callout: none) {
+  /* Safari may report zero while its top fade still covers the first
+     36px. Leave that band clear on every branded screen. */
+  html:has(.sky-edge) { --owner-top: max(38px, env(safe-area-inset-top, 0px)); }
+  .visitor:has(.sky-edge) .topbar { padding-top: calc(var(--owner-top) + var(--space-3)); }
+  .reading-shell .compact-reader { padding-top: var(--owner-top); }
+  .editor-body .editor-toolbar, .traverse-library #bulk-tools { top: var(--owner-top); }
+  .reading-shell .reader-queue { padding-top: var(--owner-top); }
+  .reading-shell:has(.compact-reader.is-visible) .sky-edge { background: var(--cover); }
+  .reading-shell:has(.reader-strip) .sky-edge { background: var(--paper); }
   html:has(.traverse-library) {
     background: linear-gradient(var(--sky) 50%, var(--bg) 50%) fixed;
   }
@@ -647,11 +656,11 @@ html:has(#preview[open]) { overflow: hidden; }
     display: block;
     position: fixed;
     inset: 0 0 auto;
-    height: max(var(--space-3), var(--owner-top));
-    background-color: var(--sky);
-    pointer-events: none;
+    height: var(--owner-top);
+    z-index: 21;
+    background-color: var(--bg);
   }
-  .sky-edge.past-sky { background-color: var(--bg); }
+  .traverse-library .sky-edge:not(.past-sky) { background-color: var(--sky); }
 }
 
 #art {
@@ -1396,35 +1405,6 @@ button.row-title { width: 100%; border: none; background: none; text-align: left
 }
 .sample-play[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 .sample-play .icon { width: 16px; height: 16px; }
-#sample-player {
-  position: sticky;
-  bottom: max(var(--space-3), env(safe-area-inset-bottom));
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--space-2);
-  margin: auto;
-  max-width: 650px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
-  padding: var(--space-1) var(--space-4) var(--space-3);
-}
-#sample-player strong {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  padding: 0;
-  margin-top: var(--space-1);
-  overflow-wrap: anywhere;
-  line-height: 1.3;
-  font-size: var(--text-body);
-  color: var(--ink);
-}
-#sample-player .org-close { margin-right: calc(-1 * var(--space-2)); }
-#sample-player .media-player { grid-column: 1 / -1; width: 100%; }
 @media (max-width: 635px) {
   #organize span { display: inline; }
   #organize { margin-left: auto; }

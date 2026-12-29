@@ -68,8 +68,8 @@
  let timer = 0;
  form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(write, 400); });
  form.addEventListener('change', write);
- window.addEventListener('pagehide', () => { clearTimeout(timer); write(); });
- window.addEventListener('pageshow', event => { if (event.persisted) sent = false; });
+ pageListen(window, 'pagehide', () => { clearTimeout(timer); write(); });
+ pageListen(window, 'pageshow', event => { if (event.persisted) sent = false; });
  form.addEventListener('submit', event => {
   if (event.defaultPrevented || event.submitter?.id === 'preview-button') return;
   // A failed save shows the form again with the writing, which saves anew.
@@ -99,7 +99,7 @@
   fit(title);
  });
  body.addEventListener('input', () => fit(body));
- window.addEventListener('resize', fitAll);
+ pageListen(window, 'resize', fitAll);
  form.addEventListener('cairn:restored', fitAll);
  fitAll();
 
@@ -124,7 +124,7 @@
   splitButton.hidden = !wide.matches;
   if (!wide.matches && mode === 'split') setMode('write');
  };
- wide.addEventListener('change', showWide);
+ pageListen(wide, 'change', showWide);
  showWide();
  setMode('write');
  writeButton.addEventListener('click', () => { setMode('write', true); body.focus({preventScroll: true}); });
@@ -150,15 +150,16 @@
  });
  // The preview takes the theme's report colours, and grows to its page like the reader.
  cairnFollowScheme(frame);
- window.addEventListener('message', event => {
+ pageListen(window, 'message', event => {
   if (event.source !== frame.contentWindow || event.data?.type !== 'cairn:report-height') return;
   const height = Number(event.data.height);
   if (Number.isFinite(height) && height > 0) frame.style.height = Math.max(320, Math.min(height, 200000)) + 'px';
  });
- window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+ cairnPage.dirty = () => dirty;
+ pageListen(window, 'beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
  // Command or Control S saves and P switches the preview, unless Settings
  // turned Cairn's shortcuts off; then the browser's own keys work.
- document.addEventListener('keydown', event => {
+ pageListen(document, 'keydown', event => {
   if (keysOff() || !(event.metaKey || event.ctrlKey) || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 's') { event.preventDefault(); form.requestSubmit(document.querySelector('#save-button')); }
@@ -300,7 +301,7 @@
   trigger.setAttribute('aria-expanded', String(open));
   if (open) positionPanel();
  });
- window.addEventListener('resize', () => { if (panel.matches(':popover-open')) positionPanel(); });
+ pageListen(window, 'resize', () => { if (panel.matches(':popover-open')) positionPanel(); });
  if (panel.querySelector('[aria-invalid="true"]')) {
   panel.showPopover();
   positionPanel();
@@ -391,7 +392,7 @@
  body.addEventListener('input', soon);
  body.form.addEventListener('cairn:restored', soon);
  body.form.addEventListener('cairn:fitted', soon);
- addEventListener('resize', soon);
+ pageListen(window, 'resize', soon);
  document.fonts?.ready.then(soon);
  paint();
 })();

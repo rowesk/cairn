@@ -17,7 +17,7 @@
   --measure: 43.5rem;
   --edge: clamp(var(--space-4), 4%, var(--space-7));
   --group-inset: max(var(--edge), (100% - var(--measure)) / 2);
-  --bar-height: 48px;
+  --bar-height: calc(48px + var(--owner-top, 0px));
   --sheet-out: calc(var(--duration-base) * .75);
   /* The contents rail wears the colours Cairn's own templates take in this
      theme. They come from the theme, never from the report, whose script
@@ -202,8 +202,8 @@
   padding: var(--space-2) var(--library-gutter);
 }
 
-.reading-shell.is-owner .reader-cover {
-  padding-top: env(safe-area-inset-top, 0px);
+.reading-shell .reader-cover {
+  padding-top: var(--owner-top);
 }
 
 .reader-cover .brand {
@@ -592,7 +592,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--bar-height);
+  min-height: 48px;
 }
 
 .compact-reader .brand {
@@ -1658,7 +1658,7 @@ html:has(.reader-queue:modal) {
 /* Landscape phones: the cover keeps to a single short band. */
 @media (max-height: 500px) and (orientation: landscape) {
   .reading-nav {
-    min-height: var(--bar-height);
+    min-height: 48px;
     padding-block: var(--space-1);
   }
 
