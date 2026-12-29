@@ -115,9 +115,15 @@
   }
 }
 
+/* Keep the artwork edge-to-edge while the controls clear the sensor housing. */
+html:has(.owner-workspace) {
+  --owner-top: env(safe-area-inset-top, 0px);
+  --owner-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+
 /* Keep the working area clear in the editor, which pins its own toolbar. */
 html:has(.owner-workspace:not(.traverse-library, .editor-body)) {
-  --bar-offset: 68px;
+  --bar-offset: calc(68px + var(--owner-top));
   scroll-padding-top: calc(var(--bar-offset) + var(--index-offset, 0px));
 }
 .owner-workspace:not(.traverse-library, .editor-body) .topbar {
@@ -141,5 +147,5 @@ html:has(.owner-workspace:not(.traverse-library, .editor-body)) {
   padding-left: 0;
 }
 @media (max-width: 795px) {
-  html:has(.owner-workspace:not(.traverse-library, .editor-body)) { --bar-offset: 120px; }
+  html:has(.owner-workspace:not(.traverse-library, .editor-body)) { --bar-offset: calc(120px + var(--owner-top)); }
 }

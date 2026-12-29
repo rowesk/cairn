@@ -205,7 +205,21 @@ func pageView(name, source string, funcs template.FuncMap) *template.Template {
 //go:embed ui/palette.html
 var paletteHTML string
 
-var libraryView = pageView("library", libraryHTML, nil)
+// The library reaches the top of the screen with the panorama. Give
+// browser chrome the same colour as the first stop of its sky gradient.
+var libraryView = pageView("library", libraryHTML, template.FuncMap{
+	"themeColors": func(theme string) []themeColorTag {
+		tags := themeColors(theme)
+		for i, tag := range tags {
+			if colorScheme(theme) == "dark" || tag.Media == "(prefers-color-scheme: dark)" {
+				tags[i].Color = "#102738"
+			} else {
+				tags[i].Color = "#94d8d1"
+			}
+		}
+		return tags
+	},
+})
 
 //go:embed ui/import.html
 var importHTML string

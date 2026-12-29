@@ -63,6 +63,39 @@ module.exports = async function checkNavigation(browser, base, slug) {
    const {x,y,width:w,height:h} = await page.locator('.reader-cover .brand').boundingBox();
    assert.deepEqual([x,y,w,h].map(Math.round),home[0],'Owner reader logo at '+width);
   }
+  // Desktop browser engines have no physical notch. Exercise the iOS CSS
+  // with both Safari's top inset and a standalone viewport reporting zero.
+  await page.setViewportSize({width:393,height:852});
+  await page.route('**/*.css', async route => {
+   const response = await route.fetch();
+   const body = (await response.text()).replace('@supports (-webkit-touch-callout: none)', '@supports (display: grid)');
+   await route.fulfill({response,body});
+  });
+  await page.goto(base+'/');
+  await page.evaluate(()=>document.fonts.ready);
+  const original = await geometry();
+  for (const inset of [0,59]) {
+   await page.evaluate(top=>document.documentElement.style.setProperty('--owner-top',top+'px'),inset);
+   const current = await geometry();
+   assert.deepEqual(current,original.map(([x,y,w,h])=>[x,y+inset,w,h]));
+   const sky = await page.evaluate(()=>{
+    const cap = document.querySelector('.sky-edge'), art = document.querySelector('#art');
+    const css = getComputedStyle(cap), rect = cap.getBoundingClientRect();
+    const theme = [...document.querySelectorAll('meta[name=theme-color]')].find(m=>!m.media || matchMedia(m.media).matches);
+    return {position:css.position,top:rect.top,width:rect.width,height:rect.height,
+     colour:css.backgroundColor,header:getComputedStyle(cap.parentElement).backgroundColor,
+     sky:css.getPropertyValue('--sky').trim(),theme:theme.content,artTop:art.getBoundingClientRect().top,artHeight:art.clientHeight};
+   });
+   assert.equal(sky.position,'fixed');
+   assert.equal(sky.top,0);
+   // The desktop scrollbar can reserve a gutter outside the header.
+   assert.equal(sky.width,await page.locator('.topbar').evaluate(bar=>bar.clientWidth));
+   assert(sky.height>=Math.max(inset,11) && sky.height<=Math.min(...current.map(box=>box[1])));
+   assert.equal(sky.colour,sky.header);
+   assert.equal(sky.sky,sky.theme);
+   assert.equal(sky.artTop,inset);
+   assert.equal(sky.artHeight,180);
+  }
   assert.deepEqual(errors,[]);
   console.log('Owner navigation, command search and settings anchors passed.');
  } finally { await page.close(); }

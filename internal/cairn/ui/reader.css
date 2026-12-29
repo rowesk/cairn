@@ -202,6 +202,10 @@
   padding: var(--space-2) var(--library-gutter);
 }
 
+.reading-shell.is-owner .reader-cover {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .reader-cover .brand {
   color: inherit;
 }

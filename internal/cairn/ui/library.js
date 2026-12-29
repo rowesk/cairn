@@ -613,6 +613,12 @@
 // Traverse panorama. A fixed seed keeps the skyline stable on a redraw.
 (() => {
  const canvas = document.getElementById('art');
+ const edge = document.querySelector('.sky-edge');
+ if (edge && getComputedStyle(edge).display !== 'none') {
+  new IntersectionObserver(([entry]) => {
+   edge.classList.toggle('past-sky', !entry.isIntersecting);
+  }).observe(canvas);
+ }
  const mobile = () => matchMedia('(max-width: 795px)').matches;
  let paintedKey = null;
  function paint() {
@@ -621,6 +627,7 @@
   const w = window.innerWidth,
    h = canvas.clientHeight;
   const dark = cairnScheme().scheme === 'dark';
+  const sky = getComputedStyle(canvas).getPropertyValue('--sky').trim();
   if (!w || !h) return;
   // The default canvas already has dimensions before anything is drawn.
   const key = [w, h, dark, mobile()].join('/');
@@ -671,8 +678,8 @@
    w,
    h,
    dark
-    ? grad(0, Y(0.6), '#102738', '#29536b', '#879594')
-    : grad(0, Y(0.58), '#94d8d1', '#f1edbc', '#ffc477'),
+    ? grad(0, Y(0.6), sky, '#29536b', '#879594')
+    : grad(0, Y(0.58), sky, '#f1edbc', '#ffc477'),
   );
   let glow = c.createRadialGradient(sx, sy, sr / 2, sx, sy, H * 0.91);
   glow.addColorStop(0, dark ? '#d5ede575' : '#ffed98');

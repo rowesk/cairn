@@ -88,6 +88,7 @@
   color-scheme: light;
 
   /* Surfaces, from the page up */
+  --sky: #94d8d1;
   --bg: #fbfbf6;
   --paper: #fffefa;
   --line: #dae3da;
@@ -245,6 +246,7 @@
 [data-preset="dark"] {
   color-scheme: dark;
 
+  --sky: #102738;
   --bg: #0e2425;
   --paper: #193233;
   --line: #2b4646;
@@ -321,6 +323,7 @@
   :root[data-theme="system"] {
     color-scheme: dark;
 
+    --sky: #102738;
     --bg: #0e2425;
     --paper: #193233;
     --line: #2b4646;
@@ -502,6 +505,7 @@
   --capstone: #bb9af7;
   --star: #e0af68;
 
+  --sky: #102738;
   --bg: #1a1b26;
   --paper: #24283b;
   --line: #414868;
