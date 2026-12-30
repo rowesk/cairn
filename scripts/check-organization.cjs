@@ -78,12 +78,26 @@ module.exports = async function checkOrganization(browser, base, publicBase) {
      return r.y+r.height/2;
     };
     return {
+     authorInsets:(()=>{
+      const button=row.querySelector('.agent-cell').getBoundingClientRect();
+      return [row.querySelector('.avatar').getBoundingClientRect().left-button.left,
+       button.right-row.querySelector('.agent-name').getBoundingClientRect().right];
+     })(),
      title:getComputedStyle(row.querySelector('.row-title-text')).fontWeight,
      day:getComputedStyle(document.querySelector('.day-label h2')).fontWeight,
      star:centre('.row-star svg'), count:centre('.group-count svg'),
      author:centre('.avatar'), access:centre('.row-badge svg'), more:centre('.row-more svg')
     };
    });
+   const [left,right]=layout.authorInsets;
+   assert(left>=5 && Math.abs(left-right)<1,'balanced creator padding at '+width);
+   await page.mouse.move(0,0);
+   const colours=()=>parent.evaluate(row=>[row,row.querySelector('.tag-chip')].map(el=>getComputedStyle(el).backgroundColor));
+   const [rowBg,tagBg]=await colours();
+   await parent.locator('.tag-chip').hover();
+   const [hoverRow,hoverTag]=await colours();
+   assert.equal(hoverRow,rowBg,'hovering a tag should not paint the row at '+width);
+   assert.notEqual(hoverTag,tagBg,'tag has its own hover state at '+width);
    assert.equal(layout.title,'600');
    assert.equal(layout.day,'600');
    assert(Math.abs(layout.star-layout.count)<1,'group count and star at '+width);

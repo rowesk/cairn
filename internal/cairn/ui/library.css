@@ -980,9 +980,9 @@ html:has(#preview[open]) { overflow: hidden; }
   content: "";
 }
 
-@media (hover: hover) { .report-row:hover { background: var(--wash); } }
+@media (hover: hover) { .report-row:has(.row-title:hover) { background: var(--wash); } }
 
-:root[data-input-modality="keyboard"] .report-row.is-selected:focus-within { background: var(--selected-bg); }
+:root[data-input-modality="keyboard"] .report-row.is-selected:focus-within:not(:has(.tag-chip:focus-visible)) { background: var(--selected-bg); }
 
 :root[data-input-modality="keyboard"] .report-row:has(.row-title:focus-visible) {
   outline: 2px solid var(--focus);
@@ -1104,6 +1104,7 @@ html:has(#preview[open]) { overflow: hidden; }
 }
 
 .agent-cell {
+  width: fit-content;
   gap: var(--space-2);
   padding-inline: var(--space-2);
   min-width: 0;
@@ -1129,10 +1130,10 @@ html:has(#preview[open]) { overflow: hidden; }
 .row-star[aria-pressed="true"] .icon { fill: var(--star); stroke: var(--warning-ink); }
 .row-star .icon { width: 20px; height: 20px; }
 
-.report-row :is(.agent-cell, .row-badge, .row-star, .row-more):hover,
+.report-row :is(.agent-cell, .row-badge, .row-star, .row-more):is(:hover,:active),
 .row-more[aria-expanded="true"] {
   color: var(--ink);
-  background: var(--bg);
+  background: var(--wash);
   filter: none;
 }
 
@@ -1267,7 +1268,7 @@ html:has(#preview[open]) { overflow: hidden; }
 .group-count { position: relative; flex: none; background: var(--wash); color: var(--ink); font-size: var(--text-label); min-height: 28px; padding: 4px 8px; gap: 3px; }
 .group-count .icon { width: 15px; height: 15px; transform: rotate(-90deg); }
 .group-count[aria-expanded=true] .icon { transform: none; }
-.group-count:is(:hover,[aria-expanded=true]) { background: var(--selected-bg); }
+.group-count:is(:hover,:active,[aria-expanded=true]) { background: color-mix(in srgb, var(--ink) 17%, var(--bg)); filter: none; }
 .group-art { color: var(--accent); background: var(--wash); }
 button.row-title { width: 100%; border: none; background: none; text-align: left; padding: 0; cursor: pointer; }
 .group-actions { grid-column: -2/-1; }
@@ -1294,10 +1295,16 @@ button.row-title { width: 100%; border: none; background: none; text-align: left
   cursor: pointer;
 }
 .tag-chip span:last-child { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.tag-chip:is(:hover,:focus-visible), .org-line:has(:checked) .tag-chip { background: color-mix(in srgb, var(--tag-colour) 25%, transparent); }
+.tag-chip:is(:hover,:active,:focus-visible) {
+  background: color-mix(in srgb, var(--tag-colour) 30%, var(--bg));
+  color: var(--ink);
+  filter: none;
+}
+.org-line:has(:checked) .tag-chip { background: color-mix(in srgb, var(--tag-colour) 25%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .tag-chip { transition: background-color var(--duration-fast); } }
 .row-labels .tag-chip { min-height: 24px; font-size: var(--text-meta); padding: 3px 7px; max-width: 42%; flex: none; }
 .row-labels :is(.excerpt,.snippet) { min-width: 0; margin: 0; white-space: nowrap; }
+.row-labels :is(.tag-chip,.extra-tags):focus-visible { outline-offset: 0; }
 .extra-tags { position: relative; min-height: 24px; padding: 0 3px; font-size: var(--text-label); }
 .compact-tags { display: none; }
 @container (max-width: 320px) {
@@ -1439,31 +1446,42 @@ button.row-title { width: 100%; border: none; background: none; text-align: left
   .star-form { grid-area: star; justify-content: center; }
   .row-more { grid-area: more; }
   .row-badge { grid-area: access; }
-  .row-author { grid-area: author; display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .agent-cell { min-width: 0; font-size: var(--text-label); gap: 6px; padding: 0; }
+  .row-author { grid-area: author; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .agent-cell { min-width: 0; font-size: var(--text-label); gap: 6px; padding-inline: 6px; margin-inline: -6px; }
   .avatar, .avatar img { width: 21px; height: 21px; }
-  .row-author:has(.row-labels) .agent-cell { max-width: calc(100% - 48px); }
+  .row-author:has(.row-labels) .agent-cell { max-width: calc(100% - 40px); }
+  .row-author:has(.extra-tags) .agent-cell { max-width: calc(100% - 56px); }
   .row-author .row-labels { flex: 1; margin: 0; gap: 2px; flex-wrap: nowrap; min-width: 0; }
   .row-author .tag-chip:only-child { max-width: 100%; }
   .row-author .tag-chip:not(:only-child) { max-width: calc(100% - 26px); }
+  @container (max-width: 84px) {
+    .row-author .tag-chip:has(~ .extra-tags):has(span:nth-child(2)) { gap: 0; }
+    .row-author .tag-chip:has(~ .extra-tags) span:nth-child(2) { width: 1px; clip-path: inset(50%); }
+  }
   @container (max-width: 58px) {
     .row-author .tag-chip:has(span:nth-child(2)) { gap: 0; }
     .row-author .tag-chip span:nth-child(2) { width: 1px; clip-path: inset(50%); }
   }
-  .row-author .extra-tags { padding: 0; min-width: 22px; }
+  .row-author .extra-tags { padding: 0; min-width: 24px; }
+  /* Extend the tag hit area to the same lower edge as the creator link. */
+  .row-author :is(.tag-chip,.extra-tags)::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0 -15px;
+  }
   .group-count { grid-area: count; background: transparent; isolation: isolate; }
   .group-count::before {
     content: "";
     position: absolute;
-    inset: 12px 0 0;
+    inset: 12px 2px 0;
     background: var(--wash);
     border-radius: var(--radius-control);
     z-index: -1;
   }
-  .group-count:is(:hover,[aria-expanded=true]) { background: transparent; }
-  .group-count:is(:hover,[aria-expanded=true])::before { background: var(--selected-bg); }
+  .group-count:is(:hover,:active,[aria-expanded=true]) { background: transparent; }
+  .group-count:is(:hover,:active,[aria-expanded=true])::before { background: color-mix(in srgb, var(--ink) 17%, var(--bg)); }
   /* Extend the tap areas outwards into the row padding, never over each other. */
-  .row-title, button.row-title, .row-star, .group-count {
+  .row-title, button.row-title, .row-star, .group-count, .report-row[data-group] .row-more {
     min-height: 44px;
     margin-block: -12px 0;
     padding-block: 12px 0;
@@ -1474,12 +1492,30 @@ button.row-title { width: 100%; border: none; background: none; text-align: left
     padding-block: 0 10px;
   }
   .row-star { width: 100%; }
-  .report-row[data-group] .row-more { margin: 0; padding: 0; }
+
+  /* Paint only the visible track. The extra tap area is asymmetric. */
+  .report-row :is(.agent-cell,.row-badge,.row-more,.row-star):is(:hover,:active,[aria-expanded=true]) {
+    isolation: isolate;
+    background: transparent;
+  }
+  .report-row :is(.agent-cell,.row-badge,.row-more,.row-star):is(:hover,:active,[aria-expanded=true])::before {
+    content: "";
+    position: absolute;
+    inset: var(--highlight-inset, 0 0 10px);
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--ink) 11%, var(--bg));
+    pointer-events: none;
+    z-index: -1;
+  }
+  .row-star, .report-row[data-group] .row-more { --highlight-inset: 12px 4px 0; }
+  .row-badge, .row-more { --highlight-inset: 0 4px 10px; }
+
   .row-main > :is(.excerpt,.snippet,.row-labels) { grid-column: 2 / -1; grid-row: 3; }
   .row-main > .excerpt:not(.link-host) { display: none; }
   .group-members .report-row { --picture-size: 44px; }
   @media (max-width: 370px) {
     .report-row { --picture-size: 48px; --action-width: 44px; }
+    .row-author:has(.tag-chip:only-child) .agent-cell { max-width: calc(100% - 30px); }
     .agent-cell { font-size: 12px; gap: 4px; }
   }
   @media (hover: none) {
