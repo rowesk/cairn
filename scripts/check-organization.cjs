@@ -91,6 +91,14 @@ module.exports = async function checkOrganization(browser, base, publicBase) {
    });
    const [left,right]=layout.authorInsets;
    assert(left>=5 && Math.abs(left-right)<1,'balanced creator padding at '+width);
+   if(width<=795){
+    const badge=parent.locator('.row-badge');
+    await badge.hover();
+    assert(await badge.evaluate(el=>Number(getComputedStyle(el).zIndex)>2),
+     'sharing tooltip above the following row and its unread dot at '+width);
+    assert(await parent.locator('.group-number').isVisible());
+    assert(await parent.locator('.group-unit').isHidden());
+   }
    await page.mouse.move(0,0);
    const colours=()=>parent.evaluate(row=>[row,row.querySelector('.tag-chip')].map(el=>getComputedStyle(el).backgroundColor));
    const [rowBg,tagBg]=await colours();

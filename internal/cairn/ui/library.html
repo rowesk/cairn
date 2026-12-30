@@ -171,7 +171,7 @@
 <div class="row-head">
 <h2>{{if eq .Kind "group"}}<button class="row-title" type="button" data-expand aria-expanded="false"><span class="row-title-text">{{.Title}}</span></button>{{else}}<a class="row-title" href="/{{.Slug}}{{$.From}}" {{if and (eq .Kind "page") (not .Children)}}data-preview{{end}} title="{{.Title}}"><span class="row-title-text">{{if .TitleHTML}}{{.TitleHTML}}{{else}}{{.Title}}{{end}}</span>{{if .Unread}}<span class="sr-only">, not opened yet</span>{{end}}</a>{{end}}</h2>
 {{if or (eq .Format "Audio") (eq .Format "Video")}}<button type="button" class="sample-play" aria-label="Play {{.Title}}" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></button>{{end}}
-{{if and $.Tree (or .Children (eq .Kind "group"))}}<button class="group-count" type="button" data-expand aria-expanded="false" aria-label="Contents of {{.Title}}">{{.Children}} <span>{{if eq .Children 1}}item{{else}}items{{end}}</span>{{icon "chevron"}}</button>{{end}}
+{{if and $.Tree (or .Children (eq .Kind "group"))}}<button class="group-count" type="button" data-expand aria-expanded="false" aria-label="Contents of {{.Title}}"><span class="group-number">{{.Children}}</span> <span class="group-unit">{{if eq .Children 1}}item{{else}}items{{end}}</span>{{icon "chevron"}}</button>{{end}}
 </div>
 {{- if eq .Kind "link"}}<p class="excerpt link-host">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
 {{- else if .File}}{{/* Original filename and size live in the file viewer. */}}

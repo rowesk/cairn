@@ -1137,6 +1137,8 @@ html:has(#preview[open]) { overflow: hidden; }
   filter: none;
 }
 
+/* Raise the control itself above the next row's isolated buttons. */
+.report-row [data-tip]:is(:hover, :focus-visible) { z-index: 3; }
 .report-row [data-tip]:is(:hover, :focus-visible)::after {
   position: absolute;
   z-index: 2;
@@ -1360,7 +1362,11 @@ button.row-title { width: 100%; border: none; background: none; text-align: left
 @media (max-width: 795px) {
   .group-members, .group-members .group-members { margin-left: 4px; padding-left: 9px; }
   .group-members .group-members .group-members { padding-left: 0; border: none; }
-  .group-count span { display: none; }
+  .group-count .group-unit { display: none; }
+  /* The rotated chevron has more blank space on its right than the digit has on its left. */
+  .group-count .icon { margin-right: -4px; }
+  .group-count[aria-expanded=true] .icon { margin-right: -2px; }
+  .group-number { transform: translateY(.66px); }
   .group-count { padding-inline: 5px; min-height: 32px; }
 }
 @media (max-width: 470px) {
