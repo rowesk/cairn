@@ -68,10 +68,9 @@
 
 {{- /* Only the server's matched library view supplies a passage. */ -}}
 {{- define "reader-match"}}
-{{- if and .From .Snippet}}
+{{- if .FromSearch}}
 <div class="reader-match">
 <a href="{{.BackHref}}">{{icon "back"}}Search results</a>
-<p><span>{{.Where}}</span> {{.Snippet}}</p>
 {{with .Passage}}<button class="text-button" type="button" data-passage="{{.}}" hidden>Jump to passage {{icon "arrow"}}</button>{{end}}
 </div>
 {{- end}}

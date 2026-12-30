@@ -173,9 +173,8 @@
 {{if or (eq .Format "Audio") (eq .Format "Video")}}<button type="button" class="sample-play" aria-label="Play {{.Title}}" aria-pressed="false" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z" fill="currentColor"/></svg></button>{{end}}
 {{if and $.Tree (or .Children (eq .Kind "group"))}}<button class="group-count" type="button" data-expand aria-expanded="false" aria-label="Contents of {{.Title}}">{{.Children}} <span>{{if eq .Children 1}}item{{else}}items{{end}}</span>{{icon "chevron"}}</button>{{end}}
 </div>
-{{- if eq .Kind "link"}}<p class="excerpt">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
-{{- else if .File}}
-<p class="excerpt">{{.FileName}} · <span class="file-row-size">{{fileSize .FileSize}}</span></p>
+{{- if eq .Kind "link"}}<p class="excerpt link-host">{{.TargetHost}} · {{.Clicks}} {{if eq .Clicks 1}}click{{else}}clicks{{end}}</p>
+{{- else if .File}}{{/* Original filename and size live in the file viewer. */}}
 {{- else if .Snippet}}
 <p class="snippet"><span class="where">{{.Where}}:</span> {{.Snippet}}</p>
 {{- else if .Preview}}
@@ -186,12 +185,11 @@
 <time class="date" datetime="{{.CreatedAt}}" title="{{.WhenFull}}" data-local="relative">{{.When}}<span class="sr-only">, {{.WhenFull}}</span></time>
 </div>
 {{if eq .Kind "group"}}<div class="row-actions group-actions"><button class="row-more" type="button" data-group-options aria-label="Organize {{.Title}}">{{icon "more"}}</button></div>{{else}}
-<a class="agent-cell" href="/?agent={{.Agent}}" aria-label="Filter by {{.Agent}}" title="Filter by {{.Agent}}"><span class="avatar tint-{{tint .Agent}}">{{if .Photo}}<img src="{{.Photo}}" alt="" width="27" height="27">{{else}}{{initial .Agent}}{{end}}</span><span class="agent-name">{{if .AgentHTML}}{{.AgentHTML}}{{else}}{{.Agent}}{{end}}</span></a>
+<div class="row-author"><a class="agent-cell" href="/?agent={{.Agent}}" aria-label="Filter by {{.Agent}}" title="Filter by {{.Agent}}"><span class="avatar tint-{{tint .Agent}}">{{if .Photo}}<img src="{{.Photo}}" alt="" width="27" height="27">{{else}}{{initial .Agent}}{{end}}</span><span class="agent-name">{{if .AgentHTML}}{{.AgentHTML}}{{else}}{{.Agent}}{{end}}</span></a></div>
 <a class="row-badge" href="/manage/{{.Slug}}" aria-label="{{.AccessLong}} Manage sharing for {{.Title}}" data-tip="{{if .Protected}}Shared with a password{{else}}{{.Access}}{{end}} · Manage sharing">
-{{if .Protected}}{{icon "key"}}{{else if .Shared}}{{template "library-share"}}{{else}}{{icon "lock"}}{{end}}</a>
+{{if .Protected}}{{icon "key"}}{{else if .Shared}}{{template "library-share"}}{{else}}{{icon "lock"}}{{end}}<span>{{if .Protected}}Password{{else}}{{.Access}}{{end}}</span></a>
 {{- $type := "Files"}}{{if eq .Format "HTML"}}{{$type = "HTML"}}{{else if eq .Format "Image"}}{{$type = "Images"}}{{else if eq .Format "Video"}}{{$type = "Video"}}{{else if eq .Kind "link"}}{{$type = "Links"}}{{else if eq .Kind "page"}}{{$type = "Pages"}}{{end}}
-{{- $item := .}}
-{{- range $.Tabs}}{{if eq .Name $type}}<a class="row-format" href="{{.Href}}" aria-label="{{$item.Format}} · Filter by {{.Name}}" data-tip="{{$item.Format}} · Filter by {{.Name}}">{{template "library-type" $item.Format}}</a>{{end}}{{end}}
+{{- range $.Tabs}}{{if eq .Name $type}}<template class="format-action"><a role="menuitem" href="{{.Href}}">{{template "library-type" .Name}}<span>Filter by {{.Name}}</span></a></template>{{end}}{{end}}
 <div class="row-actions">
 <form class="star-form" method="post" action="/manage/{{.Slug}}">
 <input type="hidden" name="csrf" value="{{$.CSRF}}">

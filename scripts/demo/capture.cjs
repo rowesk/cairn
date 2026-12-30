@@ -144,7 +144,7 @@ async function capture(browser, {base, shared}, now, staging) {
   await read(owner);
   await owner.locator('#report-request-text mark').first().waitFor();
   assert((await owner.locator('#report-request-text').innerText()).includes(query));
-  assert.equal(await owner.locator('.reader-match').count(), 0, 'Do not repeat the full request');
+  assert.equal(await owner.locator('.reader-match p').count(), 0, 'Do not repeat the full request');
   // Compare the same canonical page on both listeners, without the search trail.
   await owner.setViewportSize({width: 980, height: 822});
   await owner.goto(base + '/' + slug);

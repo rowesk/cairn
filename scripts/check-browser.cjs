@@ -592,8 +592,8 @@ async function freePort() {
   await page.getByRole('button',{name:'Actions for Kitchen worktops',exact:true}).click();
   const items=await page.locator('.row-menu:popover-open [role=menuitem]').allInnerTexts();
   // Markdown sent through the API keeps its source, so the page can be edited.
-  // Six actions in two groups: what to do with the page, then where it lives. Sharing lives under Manage page.
-  if(items.map(t=>t.split('\n')[0]).join('|')!=='Edit|Copy link|Send to Kindle|Tags and groups|Archive|Manage page'||await page.locator('.row-menu:popover-open .menu-rule').count()!==1)throw Error('row menu: '+items.join('|'));
+  // Seven actions in two groups: what to do with the page, then where it lives. Sharing lives under Manage page.
+  if(items.map(t=>t.split('\n')[0]).join('|')!=='Edit|Copy link|Send to Kindle|Filter by Pages|Tags and groups|Archive|Manage page'||await page.locator('.row-menu:popover-open .menu-rule').count()!==1)throw Error('row menu: '+items.join('|'));
   await page.keyboard.press('Escape');if(await page.evaluate(()=>document.activeElement.getAttribute('aria-label'))!=='Actions for Kitchen worktops')throw Error('menu did not return focus');
   await page.goto(base+'/?q=Editor+smoke');await page.getByRole('button',{name:'Actions for Editor smoke',exact:true}).click();
   await page.locator('.row-menu:popover-open').getByRole('menuitem',{name:'Edit'}).click();await page.waitForURL('**/edit'+editorPath);
@@ -904,7 +904,7 @@ async function freePort() {
    try{
     const p=await ctx.newPage();
     const tall=async(selector,what)=>{const boxes=await p.locator(selector).evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}));if(!boxes.length||boxes.some(([w,h])=>w<44-.5||h<44-.5))throw Error(what+' under 44px on touch: '+JSON.stringify(boxes.slice(0,4)));};
-    await p.goto(base+'/');await tall('.row-title','library title link');await tall('.row-badge','sharing link');await tall('.row-format','type link');await p.locator('#filter-toggle').click();
+    await p.goto(base+'/');await tall('.row-title','library title link');await tall('.row-badge','sharing link');await tall('.row-more','row menu');await p.locator('#filter-toggle').click();
     const size=async(selector)=>parseFloat(await p.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize));
     if(await size('#search')<16)throw Error('library search zooms on iOS');
     await p.goto(base+'/new');await p.locator('#access-trigger').click();await tall('.access-choice input[type=radio]','access radio');
@@ -1354,8 +1354,8 @@ async function freePort() {
     if(!end||end.y<0||end.y+end.height>m.viewportSize().height+1)throw Error('last row is not fully visible: '+JSON.stringify(end));
     await m.evaluate(()=>scrollTo(0,0));
     await m.goto(base+'/?kind=files');
-    const pdfRow=await m.locator('.report-row[data-slug="p9-pdf"] .excerpt').evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return {text:e.textContent,whole:r.getBoundingClientRect().right<=e.getBoundingClientRect().right+0.5};});
-    if(!/^boiler-service-2026.pdf · 47 KB$/.test(pdfRow.text)||!pdfRow.whole)throw Error('the PDF row does not read whole: '+JSON.stringify(pdfRow));
+    const pdfRow=m.locator('.report-row[data-slug="p9-pdf"]');
+    if(await pdfRow.locator('.excerpt').count() || !await pdfRow.locator('.file-template').evaluate(t=>t.content.textContent.includes('boiler-service-2026.pdf') && t.content.textContent.includes('47 KB')))throw Error('file details should be confined to the preview');
     // 13. The preview on a phone fits a four-column table whole.
     await m.goto(base+'/new');await m.getByLabel('Title',{exact:true}).fill('Loft conversion quotes, first look');
     await m.getByLabel('Markdown',{exact:true}).fill('Two came back within a week.\n\n## The quotes\n\n| Firm | Price | Weeks | Includes stairs |\n|---|---:|---:|---|\n| Loftcraft | £48,500 | 9 | Yes |\n| Hartley Builds | £52,000 | 8 | Yes |\n');

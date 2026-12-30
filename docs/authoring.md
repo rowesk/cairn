@@ -114,7 +114,11 @@ Search looks through titles, your requests and their summaries, authors and the 
 - Case and accents do not matter: `cafe` finds "Café".
 - Punctuation is ignored, so nothing you type can break a search.
 
-Each row's excerpt is the page's first real paragraph. Dates read as "Just now", "Yesterday" or "4 Nov" in your browser's own time zone, with the full date and time on hover. Cairn skips the opening heading that repeats the title, code, diagrams, charts, tables, navigation and footnotes. Existing pages get new excerpts and their search index in the background when Cairn starts after an upgrade; until a page is indexed, its title and request still match.
+Open a search result to read it without a second copy of the excerpt. Use **Search results** to return to the same list or **Jump to passage** when Cairn can locate the match in the page.
+
+On a phone, the library shows the creator and tags below the title. Open a file to see its original name and size. The row menu includes a shortcut to filter by type.
+
+On larger screens a page’s excerpt is its first real paragraph. Dates read as "Just now", "Yesterday" or "4 Nov" in your browser's own time zone, with the full date and time on hover. Cairn skips the opening heading that repeats the title, code, diagrams, charts, tables, navigation and footnotes. Existing pages get new excerpts and their search index in the background when Cairn starts after an upgrade; until a page is indexed, its title and request still match.
 
 ### Keyboard
 

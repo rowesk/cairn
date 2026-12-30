@@ -72,6 +72,22 @@ module.exports = async function checkOrganization(browser, base, publicBase) {
   for(const width of [1360,820,390,320]) {
    await page.setViewportSize({width,height:840});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
+   const layout=await parent.evaluate(row=>{
+    const centre=selector=>{
+     const r=row.querySelector(selector).getBoundingClientRect();
+     return r.y+r.height/2;
+    };
+    return {
+     title:getComputedStyle(row.querySelector('.row-title-text')).fontWeight,
+     day:getComputedStyle(document.querySelector('.day-label h2')).fontWeight,
+     star:centre('.row-star svg'), count:centre('.group-count svg'),
+     author:centre('.avatar'), access:centre('.row-badge svg'), more:centre('.row-more svg')
+    };
+   });
+   assert.equal(layout.title,'600');
+   assert.equal(layout.day,'600');
+   assert(Math.abs(layout.star-layout.count)<1,'group count and star at '+width);
+   assert(Math.abs(layout.author-layout.access)<1 && Math.abs(layout.access-layout.more)<1,'author and actions at '+width);
   }
   await page.setViewportSize({width:1280,height:800});
   await page.locator('#organize').click();

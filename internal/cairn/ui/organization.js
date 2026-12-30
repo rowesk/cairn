@@ -311,6 +311,24 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
   if(e.target.closest('[data-group-options]')) item(row);
  });
  // Use the private file URL from the existing preview template, never a public link.
+ // On phones tags share the creator line. Move the same buttons on resize.
+ const phoneRows = matchMedia('(max-width: 795px)');
+ function placeLabels(row,meta) {
+  const author = row.querySelector('.row-author');
+  const head = row.querySelector('.row-head');
+  if (phoneRows.matches && author) {
+   const text = meta.querySelector('.excerpt,.snippet');
+   if (text) head.after(text);
+   author.append(meta);
+  } else {
+   const text = row.querySelector('.excerpt');
+   if (text) meta.append(text);
+   head.after(meta);
+  }
+ }
+ pageListen(phoneRows,'change',()=>{
+  for(const meta of results.querySelectorAll('.row-labels')) placeLabels(meta.closest('.report-row'),meta);
+ });
  function decorate(root) {
 
   for(const info of root.querySelectorAll('template.organization')) {
@@ -343,7 +361,6 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
     const rowTags=tags.filter(t=>assigned.has(t.ID));
     if(rowTags.length) {
      const meta=el('div','','row-labels');
-     const text=row.querySelector('.excerpt,.snippet');
      for (const t of rowTags.slice(0,2)) meta.append(chip(t,()=>apply([t.ID])));
      if(rowTags.length>1) {
       const more=button('+'+(rowTags.length-1),()=>panel('Tags',...rowTags.map(t=>chip(t,()=>apply([t.ID])))),'extra-tags compact-tags');
@@ -351,8 +368,7 @@ function libraryOrganizer({sheet, results, form, csrf, upgrade, say, refresh, re
       meta.append(more);
      }
      if(rowTags.length>2) meta.append(button('+'+(rowTags.length-2),()=>panel('Tags',...rowTags.map(t=>chip(t,()=>apply([t.ID])))),'extra-tags wide-tags'));
-     if(text) meta.append(text);
-     row.querySelector('.row-head').after(meta);
+     placeLabels(row,meta);
     }
     if(tree && expanded.has(id) && row.querySelector('[data-expand]')) expand(row);
    }

@@ -149,6 +149,10 @@
 }
 
 .reader-match {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
   margin-top: var(--space-4);
   color: var(--muted);
   font-size: var(--text-label);
@@ -167,19 +171,7 @@
   text-decoration: underline;
 }
 
-.reader-match p {
-  color: var(--ink);
-  font: 400 var(--text-lead)/1.55 var(--font-prose);
-}
-
-.reader-match p span {
-  margin-right: var(--space-2);
-  color: var(--muted);
-  font: var(--weight-ui) var(--text-label) var(--font-ui);
-}
-
 .request-text mark,
-.reader-match mark,
 .reader-queue mark {
   background: color-mix(in srgb, var(--star) 32%, transparent);
   color: inherit;

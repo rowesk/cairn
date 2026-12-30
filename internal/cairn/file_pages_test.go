@@ -175,7 +175,7 @@ func TestFilePageAPIPublishReadAndDownload(t *testing.T) {
 	}
 	_, _, list := request(t, srv, "GET", "/?kind=files", nil, "")
 	// An agent's file stays private until the owner shares it.
-	if strings.Contains(string(list), `data-shared`) || !strings.Contains(string(list), "doc-mark file-mark") || !strings.Contains(string(list), "Q3 numbers.xlsx · <span class=\"file-row-size\">2.9 KB</span>") {
+	if strings.Contains(string(list), `data-shared`) || !strings.Contains(string(list), "doc-mark file-mark") || !strings.Contains(string(list), `class="file-name">Q3 numbers.xlsx</p>`) || !strings.Contains(string(list), ` · 2.9 KB</p>`) {
 		t.Fatal("library row is not a file row")
 	}
 	// An explicit title wins over the filename.
@@ -497,7 +497,7 @@ func TestFilePageSurvivesRestartAndWipesUploads(t *testing.T) {
 	if c, _, got := request(t, srv, "GET", "/kept?download=1", nil, ""); c != 200 || !bytes.Equal(got, data) {
 		t.Fatal("download lost after restart")
 	}
-	if _, _, list := request(t, srv, "GET", "/?kind=files", nil, ""); !strings.Contains(string(list), "kept.zip · <span class=\"file-row-size\">2 KB</span>") {
+	if _, _, list := request(t, srv, "GET", "/?kind=files", nil, ""); !strings.Contains(string(list), `class="file-name">kept.zip</p>`) || !strings.Contains(string(list), ` · 2 KB</p>`) {
 		t.Fatal("library row lost after restart")
 	}
 }

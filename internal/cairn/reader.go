@@ -101,6 +101,7 @@ type readerData struct {
 	// From carries the library view the owner came from to the neighbours'
 	// links; BackHref returns to it.
 	From, BackHref string
+	FromSearch     bool
 	Snippet        template.HTML
 	Where          string
 	Passage        string
@@ -141,6 +142,7 @@ func (s *Server) followLibraryView(d *readerData, p savedPage, in string) {
 			d.Next = &readerPage{Slug: items[i+1].Slug, Title: items[i+1].Title}
 		}
 		d.From = q.fromQuery()
+		d.FromSearch = q.Text != ""
 		d.Snippet, d.Where = item.Snippet, item.Where
 		d.BackHref = q.href(nil)
 		return

@@ -91,11 +91,11 @@ module.exports = async function checkNavigation(browser, base, slug) {
    assert.equal(sky.top,0);
    // The desktop scrollbar can reserve a gutter outside the header.
    assert.equal(sky.width,await page.locator('.topbar').evaluate(bar=>bar.clientWidth));
-   assert(sky.height>=Math.max(inset,11) && sky.height<=Math.min(...current.map(box=>box[1])));
+   assert.equal(sky.height,0, "the fixed edge must use only the real safe area");
    assert.equal(sky.colour,sky.header);
    assert.equal(sky.sky,sky.theme);
    assert.equal(sky.artTop,inset);
-   assert.equal(sky.artHeight,180);
+   assert.equal(sky.artHeight,156);
   }
   for (const route of ['/settings','/new','/import','/manage/'+slug,'/'+slug]) {
    await page.goto(base+route);

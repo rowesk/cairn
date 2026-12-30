@@ -83,17 +83,18 @@ Cairn uses the mountain scene once, above the library. The other screens keep th
 - Cairn uses forest ink on warm ivory. Give the primary action a solid forest fill and selected filters a pale green wash. Use the burnt orange accent for date symbols and time limits. The top stone has its own orange. Keep gold for filled stars and give the control an accessible state.
 - Dark uses blue-green paper with pale green type. Raised menus use lighter paper. System follows the device and shares the exact Dark token values at night.
 - Minimal uses black type, straight edges and system fonts. It downloads no fonts, even for theme samples. Futuristic keeps its indigo background, violet actions and DM Sans.
-- Always spell out Private and Shared. A lock or clock adds information about access. Keep destructive actions red and give permanent deletion its own confirmation.
+- Spell out Private and Shared on wide screens. On narrow library rows give each access icon a descriptive accessible name. A lock or clock adds information about access. Keep destructive actions red and give permanent deletion its own confirmation.
 
 ## Typography
 
-Use Hanken Grotesk for controls, list titles, snippets and bylines. Use Bricolage Grotesque for the wordmark and headings. Set the wordmark at 800 and page headings at 720. Keep dates and counts at least 12px and align numbers with tabular figures.
+Use Hanken Grotesk for controls, list titles, snippets and bylines. Use Bricolage Grotesque for the wordmark and headings. Set the wordmark at 800 and page headings at 720. Library item titles and day headings use 600. Mark unread items with a dot. Keep dates and counts at least 12px and align numbers with tabular figures.
 
 Use Source Serif 4 for prose in the interface. It loads when the browser first needs it. Keep Markdown, keys and code in monospace. The [report stylesheet](internal/cairn/report.css) belongs to the document inside the frame. Custom HTML keeps its original design. The optional [public homepage](internal/cairn/ui/home/home.css) has its own layout and mark.
 
 ## Layout and controls
 
-- Keep the library and top bar aligned. The desktop list grows from 1120px to 1320px on wide displays. Keep the mountain scene between 144px and 172px high on desktop and 180px with two rows of controls on phones. Filtering must leave the skyline still. Keep controls above the rows. Use a narrow date column on desktop and move the date above its group on phones. Separate groups and rows with rules. Save shadows for menus, dialogs and raised sheets.
+- Keep the library and top bar aligned. The desktop list grows from 1120px to 1320px on wide displays. Keep the mountain scene between 144px and 172px high on desktop and 156px with two rows of controls on phones. Filtering must leave the skyline still. Keep controls above the rows. Use a narrow date column on desktop and move the date above its group on phones. Separate groups and rows with rules. Save shadows for menus, dialogs and raised sheets.
+- On phones, centre the artwork across both lines of a library row. Align the group count and star with the title, then the sharing icon and menu with the creator and tags. Keep filenames and sizes in file previews.
 - Use one owner header grid for the logo, search, Settings and New page. Pin it above settings and forms. In the editor, pin the writing toolbar instead. Align the private reader’s logo to the same edge and keep its reading actions. Check that section links land below every pinned row.
 - Keep search reachable by keyboard and touch. Show the selected result before Enter opens it. Escape returns focus to the launcher. Respect the owner's shortcut preferences.
 - In the editor, keep the page title and saving controls visible across writing and preview modes. Distinguish a local draft from a saved page. Show the effect of sharing before the owner saves.

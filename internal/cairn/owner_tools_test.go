@@ -34,7 +34,10 @@ func TestOwnerPaletteAndVisitorPreview(t *testing.T) {
 		t.Fatalf("palette: %d %s", status, body)
 	}
 	_, reader := a.get(t, response.Items[0].Href)
-	for _, want := range []string{`id="reader-queue"`, `data-passage="2"`, `<mark>walnut</mark>`, `referrerpolicy="no-referrer"`} {
+	if strings.Contains(reader, `<mark>walnut</mark>`) {
+		t.Error("reader repeats the search excerpt")
+	}
+	for _, want := range []string{`id="reader-queue"`, `data-passage="2"`, `Search results`, `referrerpolicy="no-referrer"`} {
 		if !strings.Contains(reader, want) {
 			t.Errorf("missing %s", want)
 		}

@@ -134,6 +134,8 @@
   const slug = row.dataset.slug;
   const wanted = {organize: view !== 'archive', preview: !narrow.matches && !!$('.file-template', row), edit: 'editable' in row.dataset || !!row.dataset.target, target: !!row.dataset.target, copy: true, 'copy-direct': !!row.dataset.directLink, archive: view !== 'archive', restore: view === 'archive', kindle: !row.dataset.target, 'kindle-setup': !row.dataset.target, manage: true};
   rowMenu.replaceChildren(...$('#row-menu-items').content.cloneNode(true).children);
+  const format = $('.format-action', row);
+  if (format) $('[data-act=organize]', rowMenu).before(format.content.cloneNode(true));
   $$('[role=menuitem]', rowMenu).forEach(item => { item.tabIndex = -1; });
   $$('[data-act]', rowMenu).forEach(item => {
    const act = item.dataset.act;

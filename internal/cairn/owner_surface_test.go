@@ -98,9 +98,9 @@ func TestImportTitlesAndFileCards(t *testing.T) {
 	if !strings.Contains(headers.Get("Content-Security-Policy"), "object-src 'self'") || !strings.Contains(string(list), viewer) {
 		t.Fatal("the drawer must use the same PDF viewer as the reader")
 	}
-	// Files show their original filename and size.
-	if !strings.Contains(string(list), "<p class=\"excerpt\">boiler-service.pdf · <span class=\"file-row-size\">240 KB</span></p>") {
-		t.Errorf("PDF excerpt: %s", regexp.MustCompile(`<p class="excerpt">[^<]*</p>`).FindAllString(string(list), -1))
+	// Keep original file metadata in the viewer, not under the library title.
+	if strings.Contains(string(list), `<p class="excerpt">boiler-service.pdf`) || !strings.Contains(string(list), `class="file-name">boiler-service.pdf</p>`) || !strings.Contains(string(list), ` · 240 KB</p>`) {
+		t.Error("PDF filename and size should appear only in the preview")
 	}
 	_, _, form := request(t, private, "GET", "/import", nil, "")
 	if !strings.Contains(string(form), "Any file up to 512 MiB") || !strings.Contains(string(form), `class="dropzone is-compact`) || !strings.Contains(string(form), `<form method="post" enctype="multipart/form-data" class="stacked-form" novalidate>`) {
