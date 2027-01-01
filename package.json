@@ -8,6 +8,6 @@
     "echarts": "6.1.0",
     "mermaid": "12.3.0",
     "planck": "1.5.1",
-    "playwright": "1.65.0"
+    "playwright": "1.66.1"
   }
 }
